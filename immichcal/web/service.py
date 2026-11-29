@@ -279,14 +279,18 @@ class Service:
             pid = person_id or (people[0]["id"] if people else None)
             if pid not in {p["id"] for p in people}:
                 raise NotFound("That person has no birthday this month")
-            items = api.search(size=limit, personIds=[pid])
+            favs = api.search(size=limit, personIds=[pid], isFavorite=True)
+            seen = {a["id"] for a in favs}
+            items = favs + [a for a in api.search(size=limit, personIds=[pid])
+                            if a["id"] not in seen]
         elif ms["source"] == "album":
             pid = None
             items = api.album_assets(ms["album_id"])
         else:
             pid = None
             items = api.random(size=limit, isFavorite=True) or api.random(size=limit)
-        cands = [{"id": a["id"], "thumb_url": f"/img/thumb/{a['id']}",
+        items = sorted(items, key=lambda a: not a.get("isFavorite"))  # favourites first, stable
+        cands =[{"id": a["id"], "thumb_url": f"/img/thumb/{a['id']}",
                   "favourite": bool(a.get("isFavorite"))}
                  for a in items if a["id"] not in current][:limit]
         return {"month": month, "source": ms["source"], "people": people,
@@ -398,14 +402,25 @@ class Service:
     def preview_html(self, year):
         return self._render(self._generated(check_year(year)), embed=False)
 
-    def page_html(self, year, page):
-        """One page of the preview (0 = cover when the cover is on)."""
+    def page_html(self, year, page, bare=False):
+        """One page of the preview (0 = cover when the cover is on).
+
+        bare=True drops the grey background, margin and shadow so the page
+        fills its frame exactly (used for thumbnails in the web UI).
+        """
         doc = self.preview_html(year)
         head, *pages = doc.split("<section")
         if not 0 <= page < len(pages):
             raise NotFound("No such page")
         body = "<section" + pages[page].replace("</body></html>", "")
+        if bare:
+            head = head.replace("</head>", "<style>html,body{background:#fff;overflow:hidden}"
+                                ".page{margin:0!important;box-shadow:none!important}</style></head>")
         return head + body + "</body></html>"
+
+    def page_count(self, year):
+        st = self._generated(check_year(year))
+        return 12 + (1 if st["options"].get("cover", True) else 0)
 
     # ------------------------------------------------------------------ images
     def image(self, kind, ident, version=None):

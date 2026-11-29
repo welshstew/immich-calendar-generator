@@ -1,0 +1,100 @@
+"""Server-rendered HTML pages (Jinja2) for the web UI."""
+
+from __future__ import annotations
+
+import datetime as dt
+import os
+
+from fastapi import Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+
+from .. import __version__
+from ..client import ImmichError
+from ..dates import MONTHS
+from .jobs import friendly_error
+from .service import NotConfigured, check_month, check_year
+
+HERE = os.path.dirname(__file__)
+
+
+def register_pages(app, svc):
+    templates = Jinja2Templates(directory=os.path.join(HERE, "templates"))
+    templates.env.globals.update(version=__version__, MONTHS=MONTHS)
+    app.mount("/static", StaticFiles(directory=os.path.join(HERE, "static")), name="static")
+
+    def next_year():
+        return dt.date.today().year + 1
+
+    def page(request, name, active, year=None, **ctx):
+        s = svc.settings.public()
+        return templates.TemplateResponse(request, name, {
+            "active": active, "year": year or next_year(), "configured": bool(
+                s["immich_url"] and s["has_key"]), **ctx})
+
+    def immich_error(e):
+        if isinstance(e, NotConfigured):
+            return str(e)
+        return friendly_error(e)
+
+    @app.get("/", include_in_schema=False)
+    def home():
+        s = svc.settings.public()
+        if not (s["immich_url"] and s["has_key"]):
+            return RedirectResponse("/settings", status_code=303)
+        return RedirectResponse(f"/calendar/{next_year()}", status_code=303)
+
+    @app.get("/settings", response_class=HTMLResponse, include_in_schema=False)
+    def settings_page(request: Request):
+        return page(request, "settings.html", "settings", settings=svc.settings.public())
+
+    @app.get("/people", response_class=HTMLResponse, include_in_schema=False)
+    def people_page(request: Request, year: int | None = None):
+        year = check_year(year or next_year())
+        data, error = None, None
+        try:
+            data = svc.people_overview(year)
+        except (ImmichError, NotConfigured) as e:
+            error = immich_error(e)
+        people = data["people"] if data else []
+        return page(request, "people.html", "people", year=year, error=error,
+                    people=[p for p in people if not p["missing_dob"]],
+                    missing=[p for p in people if p["missing_dob"]],
+                    groups=data["groups"] if data else svc.groups.load()["groups"])
+
+    @app.get("/calendar", include_in_schema=False)
+    def calendar_redirect(year: int | None = None):
+        return RedirectResponse(f"/calendar/{check_year(year or next_year())}", status_code=303)
+
+    @app.get("/calendar/{year}", response_class=HTMLResponse, include_in_schema=False)
+    def calendar_page(request: Request, year: int):
+        year = check_year(year)
+        summary = svc.summary(year)
+        pages = []
+        if summary["generated_at"]:
+            offset = 1 if summary["options"].get("cover", True) else 0
+            if offset:
+                pages.append({"index": 0, "label": "Cover", "month": None})
+            for m in summary["months"]:
+                pages.append({"index": m["month"] - 1 + offset, "label": m["name"],
+                              "month": m["month"], "info": m})
+        return page(request, "calendar.html", "calendar", year=year, s=summary, pages=pages)
+
+    @app.get("/calendar/{year}/month/{month}", response_class=HTMLResponse,
+             include_in_schema=False)
+    def month_page(request: Request, year: int, month: int):
+        year, month = check_year(year), check_month(month)
+        summary = svc.summary(year)
+        if not summary["generated_at"]:
+            return RedirectResponse(f"/calendar/{year}", status_code=303)
+        offset = 1 if summary["options"].get("cover", True) else 0
+        return page(request, "month.html", "calendar", year=year, s=summary,
+                    m=summary["months"][month - 1], page_index=month - 1 + offset)
+
+    @app.get("/exports", response_class=HTMLResponse, include_in_schema=False)
+    def exports_page(request: Request, year: int | None = None):
+        year = check_year(year or next_year())
+        summary = svc.summary(year)
+        return page(request, "exports.html", "exports", year=year, s=summary,
+                    exports=svc.exports())

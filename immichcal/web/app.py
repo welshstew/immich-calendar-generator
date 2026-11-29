@@ -215,8 +215,8 @@ def create_app(service: Service | None = None) -> FastAPI:
         return svc.preview_html(year)
 
     @app.get("/calendars/{year}/page/{page}", response_class=HTMLResponse)
-    def page(year: int, page: int):
-        return svc.page_html(year, page)
+    def page(year: int, page: int, bare: bool = False):
+        return svc.page_html(year, page, bare)
 
     @app.get("/img/{kind}/{ident}")
     def image(kind: str, ident: str, v: str | None = None):
@@ -238,6 +238,8 @@ def create_app(service: Service | None = None) -> FastAPI:
     def download(name: str):
         return FileResponse(svc.export_path(name), filename=name)
 
+    from .pages import register_pages
+    register_pages(app, svc)
     return app
 
 

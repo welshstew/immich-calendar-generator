@@ -359,3 +359,12 @@ def test_api_key_never_logged_or_returned(paths, mock, caplog):
     for b in bodies:
         assert KEY not in b and "wrong-key-XYZ" not in b
     assert KEY not in caplog.text
+
+
+def test_swap_candidates_list_favourites_first(generated, mock):
+    client, _, _ = generated
+    ids = names(mock)
+    c = client.get(f"/api/calendars/{YEAR}/months/3/candidates",
+                   params={"person_id": ids["Alice Smith"]}).json()["candidates"]
+    favs = [x["favourite"] for x in c]
+    assert favs == sorted(favs, reverse=True) and favs[0] and not favs[-1]

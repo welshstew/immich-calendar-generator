@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Export {{ year }}{% endblock %}
+{% block main %}
+<h1>Export {{ year }}</h1>
+{% if s.generated_at %}
+<section class="card narrow">
+  <p>Makes a self-contained HTML file and an A4 PDF (no margins, backgrounds on) from your current choices. Files are kept in <code>/output</code>.</p>
+  <div class="row">
+    <button class="btn primary" data-export="pdf">Export HTML + PDF</button>
+    <button class="btn" data-export="html">HTML only</button>
+  </div>
+  <div id="progress" class="progress" hidden><div class="bar indeterminate"><span></span></div><p class="msg"></p></div>
+</section>
+{% else %}
+<div class="banner">Nothing to export for {{ year }} yet. <a href="/calendar/{{ year }}">Generate the calendar first</a>.</div>
+{% endif %}
+
+<h2>Past exports</h2>
+{% if exports %}
+<table class="exports">
+  <thead><tr><th>File</th><th>Year</th><th>Size</th><th></th></tr></thead>
+  <tbody>
+  {% for e in exports %}
+  <tr><td><code>{{ e.name }}</code></td><td>{{ e.year }}</td><td>{{ '%.1f'|format(e.size / 1e6) }} MB</td>
+      <td><a class="btn small" href="{{ e.url }}" download>Download</a>
+          {% if e.name.endswith('.html') %}<a class="btn small" href="{{ e.url }}" target="_blank" rel="noopener">Open</a>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="muted">No exports yet.</p>{% endif %}
+
+<section class="card tips">
+  <h3>Printing tips</h3>
+  <ul>
+    <li>Print the PDF at <b>A4, 100% / actual size</b>. Don't use "fit to page".</li>
+    <li>Printing the HTML from a browser instead? Set <b>Margins: None</b> and turn <b>Background graphics</b> on.</li>
+    <li>13 pages: the cover plus 12 months (12 if the cover is off).</li>
+  </ul>
+</section>
+{% endblock %}
+{% block script %}<script>Pages.exports();</script>{% endblock %}
