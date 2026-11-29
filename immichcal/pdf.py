@@ -15,8 +15,8 @@ def find_browser():
     env = os.environ.get("CHROMIUM_PATH")
     if env and os.path.exists(env):
         return env
-    for name in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser",
-                 "msedge", "microsoft-edge"):
+    for name in ("chromium-headless-shell", "google-chrome", "google-chrome-stable", "chromium",
+                 "chromium-browser", "msedge", "microsoft-edge"):
         p = shutil.which(name)
         if p:
             return p
@@ -36,7 +36,9 @@ def to_pdf(html_path, pdf_path, log=_stderr, timeout=300):
         log("  ! No Chrome/Chromium/Edge found - open the HTML and use Print > Save as PDF.")
         return False
     with tempfile.TemporaryDirectory() as profile:
-        cmd = [browser, "--headless=new", "--disable-gpu", "--no-sandbox",
+        # chromium-headless-shell is always headless and predates --headless=new.
+        mode = "--headless" if "headless-shell" in os.path.basename(browser) else "--headless=new"
+        cmd = [browser, mode, "--disable-gpu", "--no-sandbox",
                "--disable-dev-shm-usage", f"--user-data-dir={profile}",
                "--no-pdf-header-footer", "--virtual-time-budget=15000",
                f"--print-to-pdf={os.path.abspath(pdf_path)}",

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import base64
 import datetime as dt
 import logging
 import os
+import re
 
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
@@ -76,7 +78,8 @@ def default_year():
 
 # --------------------------------------------------------------------------- app
 def create_app(service: Service | None = None) -> FastAPI:
-    svc = service or Service(Paths.from_env(), font_css=load_bundled_fonts())
+    svc = service or Service(Paths.from_env(), font_css=load_bundled_fonts(embed=True),
+                             preview_font_css=load_bundled_fonts(embed=False))
     app = FastAPI(title="Immich Family Calendar", version=__version__,
                   docs_url="/api/docs", openapi_url="/api/openapi.json")
     app.state.service = svc
@@ -236,26 +239,33 @@ def create_app(service: Service | None = None) -> FastAPI:
 
     @app.get("/exports/{name}")
     def download(name: str):
-        return FileResponse(svc.export_path(name), filename=name)
+        return FileResponse(svc.export_path(name), filename=name, content_disposition_type="inline")
 
     from .pages import register_pages
     register_pages(app, svc)
     return app
 
 
-def load_bundled_fonts():
-    """@font-face rules for fonts shipped in immichcal/web/static/fonts (stage 4)."""
-    folder = os.path.join(os.path.dirname(__file__), "static", "fonts")
-    css_path = os.path.join(folder, "fonts.css")
+FONTS_DIR = os.path.join(os.path.dirname(__file__), "static", "fonts")
+
+
+def load_bundled_fonts(embed=True):
+    """@font-face rules for the fonts in immichcal/web/static/fonts.
+
+    embed=True inlines the font files as data URIs (for self-contained exports);
+    otherwise they point at /static/fonts/ (for fast in-app previews).
+    """
+    css_path = os.path.join(FONTS_DIR, "fonts.css")
     if not os.path.exists(css_path):
         return None
-    import base64
-    import re
+    with open(css_path, encoding="utf-8") as f:
+        css = f.read()
 
-    css = open(css_path, encoding="utf-8").read()
-
-    def inline(m):
-        with open(os.path.join(folder, m.group(1)), "rb") as f:
+    def swap(m):
+        name = m.group(1)
+        if not embed:
+            return f"url(/static/fonts/{name})"
+        with open(os.path.join(FONTS_DIR, name), "rb") as f:
             return "url(data:font/woff2;base64," + base64.b64encode(f.read()).decode() + ")"
 
-    return re.sub(r"url\(['\"]?([\w.-]+\.woff2)['\"]?\)", inline, css)
+    return re.sub(r"url\(['\"]?([\w.-]+\.woff2)['\"]?\)", swap, css) + "\n"

@@ -1,0 +1,13 @@
+.git
+.gitea
+.github
+.venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+tests
+config
+output
+*.html
+*.pdf
+PROJECT_BRIEF.md

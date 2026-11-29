@@ -368,3 +368,19 @@ def test_swap_candidates_list_favourites_first(generated, mock):
                    params={"person_id": ids["Alice Smith"]}).json()["candidates"]
     favs = [x["favourite"] for x in c]
     assert favs == sorted(favs, reverse=True) and favs[0] and not favs[-1]
+
+
+def test_bundled_fonts_embedded_in_export_and_linked_in_preview(paths, mock):
+    from immichcal.web.app import load_bundled_fonts
+    svc = Service(paths, environ={}, timeout=5, font_css=load_bundled_fonts(True),
+                  preview_font_css=load_bundled_fonts(False))
+    client = TestClient(create_app(svc))
+    client.post("/api/settings", json={"immich_url": mock.url, "api_key": KEY})
+    run_job(client, svc, f"/api/calendars/{YEAR}/generate")
+    page = client.get(f"/calendars/{YEAR}/page/1").text
+    assert "/static/fonts/nunito-sans-latin.woff2" in page and "fonts.googleapis" not in page
+    assert client.get("/static/fonts/nunito-sans-latin.woff2").status_code == 200
+    res, _ = run_job(client, svc, f"/api/calendars/{YEAR}/export", {"pdf": False})
+    html = open(os.path.join(paths.output, res["result"]["files"][0]), encoding="utf-8").read()
+    assert "data:font/woff2;base64," in html and "fonts.googleapis" not in html
+    assert "/static/" not in html

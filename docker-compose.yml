@@ -1,0 +1,24 @@
+services:
+  immich-family-calendar:
+    image: ghcr.io/OWNER/immich-family-calendar:latest
+    build: .
+    container_name: immich-family-calendar
+    ports:
+      - "8080:8080"
+    environment:
+      PUID: "99"
+      PGID: "100"
+      TZ: "Europe/London"
+      # Optional: set these here instead of in the web UI.
+      # IMMICH_URL: "http://immich_server:2283"
+      # IMMICH_API_KEY: "your-read-only-key"
+    volumes:
+      - ./config:/config
+      - ./output:/output
+    restart: unless-stopped
+    # To reach Immich by container name, join its network:
+    # networks: [immich_default]
+
+# networks:
+#   immich_default:
+#     external: true

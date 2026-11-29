@@ -74,7 +74,8 @@ def keep_pin_positions(old_ids, pinned, new_ids):
 
 
 class Service:
-    def __init__(self, paths: Paths, environ=None, font_css=None, timeout=30):
+    def __init__(self, paths: Paths, environ=None, font_css=None, preview_font_css=None,
+                 timeout=30):
         self.paths = paths
         paths.ensure()
         self.settings = SettingsStore(paths, environ)
@@ -82,7 +83,8 @@ class Service:
         self.calendars = CalendarStore(paths)
         self.jobs = JobManager()
         self.cache = ImageCache(paths.cache)
-        self.font_css = font_css
+        self.font_css = font_css                  # used in exports (embedded)
+        self.preview_font_css = preview_font_css  # used in previews (URLs)
         self.timeout = timeout
         self._locks = defaultdict(threading.RLock)
 
@@ -382,7 +384,8 @@ class Service:
             faces = {pid: f"/img/face/{pid}?v={p.get('updated') or ''}" for pid, p in people.items()}
             photos = {m: [f"/img/preview/{a}" for a in st["months"][str(m)]["photo_ids"]]
                       for m in range(1, 13)}
-        return render_calendar(opts, people, faces, photos, font_css=self.font_css)
+        return render_calendar(opts, people, faces, photos,
+                               font_css=self.font_css if embed else self.preview_font_css)
 
     def _api_or_none(self):
         try:
