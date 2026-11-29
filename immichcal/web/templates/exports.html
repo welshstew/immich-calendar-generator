@@ -2,7 +2,18 @@
 {% block title %}Export {{ year }}{% endblock %}
 {% block main %}
 <h1>Export {{ year }}</h1>
-{% if s.generated_at %}
+{% if s.generated_at and not s.finalized_at %}
+<section class="card narrow lock">
+  <h2>🔒 Finalise the preview first</h2>
+  <p>Check each month in the preview (click photos to cycle them), approve it, then finalise.
+     Export options appear here once the calendar is finalised.</p>
+  <p><b>{{ s.approved_count }} of 12</b> months approved.</p>
+  <a class="btn primary" href="/calendar/{{ year }}/month/{{ ((range(1, 13)|reject('in', s.approved)|list) or [1])[0] }}">Review &amp; finalise →</a>
+</section>
+{% endif %}
+{% if s.finalized_at %}
+<div class="banner">✓ Finalised {{ s.finalized_at.replace('T', ' ') }}. Changing any photo or option un-finalises it.
+  <a href="/calendar/{{ year }}/month/1">Back to the preview</a></div>
 <section class="card narrow">
   <p>Makes a self-contained HTML file and a PDF in your chosen print format
     (<b>{{ formats[s.options.format or 'a4'] }}</b>, change it on the <a href="/calendar/{{ year }}">Calendar</a> page),
@@ -13,11 +24,11 @@
   </div>
   <div id="progress" class="progress" hidden><div class="bar indeterminate"><span></span></div><p class="msg"></p></div>
 </section>
-{% else %}
+{% elif not s.generated_at %}
 <div class="banner">Nothing to export for {{ year }} yet. <a href="/calendar/{{ year }}">Generate the calendar first</a>.</div>
 {% endif %}
 
-{% if s.generated_at %}
+{% if s.finalized_at %}
 <section class="card narrow">
   <h2>Vistaprint upload pack</h2>
   <p>Vistaprint's A4 Double and A3 Double wall calendars (middle binding) are made in their online designer, which doesn't take a finished PDF.
@@ -31,7 +42,7 @@
 </section>
 {% endif %}
 
-{% if s.generated_at %}
+{% if s.finalized_at %}
 <section class="card">
   <h2>UK print services</h2>
   <p>Print-ready PDFs for wire-bound wall calendars with two pages per month (photos above, dates below):

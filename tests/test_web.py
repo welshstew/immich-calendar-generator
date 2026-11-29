@@ -45,8 +45,17 @@ def app(paths, mock):
 def run_job(client, svc, path, body=None):
     r = client.post(path, json=body or {})
     assert r.status_code == 202, r.text
-    job = svc.jobs.wait(r.json()["id"])
+    job = svc.jobs.wait(r.json()["id"], timeout=600)
     return client.get(f"/api/jobs/{job.id}").json(), job
+
+
+def finalize(client, year=YEAR):
+    """Approve every month and finalise, which unlocks exporting."""
+    for m in range(1, 13):
+        assert client.post(f"/api/calendars/{year}/months/{m}/approve", json={"approved": True}).status_code == 200
+    r = client.post(f"/api/calendars/{year}/finalize", json={"finalized": True})
+    assert r.status_code == 200, r.text
+    return r.json()
 
 
 @pytest.fixture
@@ -321,6 +330,7 @@ def test_preview_uses_proxy_images_and_cache(generated, mock):
 
 def test_export_html_is_self_contained(generated, paths):
     client, svc, _ = generated
+    finalize(client)
     res, _ = run_job(client, svc, f"/api/calendars/{YEAR}/export", {"pdf": False})
     assert res["status"] == "done", res
     (name,) = res["result"]["files"]
@@ -336,6 +346,7 @@ def test_export_html_is_self_contained(generated, paths):
 @pytest.mark.skipif(not find_browser(), reason="needs Chrome/Chromium")
 def test_export_pdf_has_13_a4_pages(generated, paths):
     client, svc, _ = generated
+    finalize(client)
     res, _ = run_job(client, svc, f"/api/calendars/{YEAR}/export", {"pdf": True})
     assert res["status"] == "done", res
     pdf = next(f for f in res["result"]["files"] if f.endswith(".pdf"))
@@ -380,6 +391,7 @@ def test_bundled_fonts_embedded_in_export_and_linked_in_preview(paths, mock):
     page = client.get(f"/calendars/{YEAR}/page/1").text
     assert "/static/fonts/nunito-sans-latin.woff2" in page and "fonts.googleapis" not in page
     assert client.get("/static/fonts/nunito-sans-latin.woff2").status_code == 200
+    finalize(client)
     res, _ = run_job(client, svc, f"/api/calendars/{YEAR}/export", {"pdf": False})
     html = open(os.path.join(paths.output, res["result"]["files"][0]), encoding="utf-8").read()
     assert "data:font/woff2;base64," in html and "fonts.googleapis" not in html

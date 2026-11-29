@@ -261,30 +261,149 @@
 
   /* ---------------------------------------------------------------- month */
   Pages.month = function () {
-    const root = $(".layout.month"), M = root.dataset.month;
+    const root = $(".layout.month"), M = parseInt(root.dataset.month, 10);
     const base = `/api/calendars/${YEAR}/months/${M}`;
-    const dlg = $("#picker");
+    const dlg = $("#picker"), frame = $("#pageframe"), big = $("#bigframe");
+    const strip = $("#strip"), approveBtn = $("#approve");
+    const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July",
+                         "August", "September", "October", "November", "December"];
+    let working = false;
 
-    $("#reshuffle").addEventListener("click", (e) =>
-      busy(e.target, async () => {
-        e.target.textContent = "Reshuffling…";
-        await api("POST", `${base}/reshuffle`);
-        location.reload();
-      })
-    );
+    /* Re-draw the page and photo strip from a month view returned by the API. */
+    function show(view) {
+      frame.src = frame.src.replace(/([?&])t=\d+/, "").replace("?bare=1", `?bare=1&t=${Date.now()}`);
+      strip.innerHTML = "";
+      view.photos.forEach((p, i) => {
+        const li = document.createElement("li");
+        li.className = p.pinned ? "pinned" : "";
+        li.dataset.id = p.id;
+        li.dataset.index = p.index;
+        li.innerHTML = `<img src="${p.thumb_url}" alt="Photo ${i + 1}"><span class="n">${i + 1}</span>
+          <div class="acts"><button type="button" class="mini" data-cycle title="Next photo of the same person">↻ Next</button>
+          <button type="button" class="mini pin${p.pinned ? " on" : ""}" data-pin title="${p.pinned ? "Unpin" : "Pin: keep through reshuffles"}">📌</button>
+          <button type="button" class="mini" data-swap title="Choose from a list">⇄</button></div>`;
+        strip.append(li);
+      });
+      setApproved(view.approved);
+    }
 
-    $(".strip").addEventListener("click", async (e) => {
+    function setApproved(on, state) {
+      approveBtn.dataset.approved = on ? "1" : "0";
+      approveBtn.classList.toggle("primary", !on);
+      const next = approveBtn.dataset.next;
+      approveBtn.textContent = on ? "✓ Approved (undo)"
+        : `✓ Looks good${next ? " → " + MONTH_NAMES[next - 1] : ""}`;
+      const chip = $(`[data-chip="${M}"]`);
+      if (chip) {
+        chip.classList.toggle("ok", on);
+        chip.title = `${MONTH_NAMES[M - 1]} – ${on ? "approved" : "not checked yet"}`;
+      }
+      if (!on) unfinalised();
+      if (state) updateCount(state);
+    }
+
+    function updateCount(state) {
+      $("#approved-count").textContent = `${state.approved_count} of 12 months approved`;
+      const fin = $("#finalize");
+      if (fin) {
+        fin.disabled = state.approved_count < 12;
+        fin.title = fin.disabled ? "Approve every month first" : "Lock in the calendar and unlock export";
+      }
+    }
+
+    /* Any edit un-finalises the calendar: swap the Export link back to the Finalise button. */
+    function unfinalised() {
+      const box = $(".final-status");
+      if (!$(".badge.ok", box)) return;
+      box.innerHTML = `<span id="approved-count" class="muted"></span>
+        <button class="btn primary" id="finalize" disabled>Finalise calendar</button>`;
+      $("#finalize").addEventListener("click", finalize);
+      const n = $$(".mchip.ok").length;
+      updateCount({ approved_count: n });
+      toast("Changed: approve this month again, then finalise.");
+    }
+
+    async function edit(fn, spinnerText) {
+      if (working) return;
+      working = true;
+      big.classList.add("busy");
+      const sp = $(".spinner", big);
+      sp.textContent = spinnerText || "Working…";
+      sp.hidden = false;
+      try {
+        show(await fn());
+      } catch (e) {
+        toast(e.message, "error");
+      } finally {
+        working = false;
+        big.classList.remove("busy");
+        sp.hidden = true;
+      }
+    }
+
+    const cycle = (index) =>
+      edit(async () => (await api("POST", `${base}/cycle`, { index: parseInt(index, 10) })).data,
+           "Finding another photo…");
+
+    /* Make the photos on the rendered page clickable (same-origin iframe). */
+    frame.addEventListener("load", () => {
+      const doc = frame.contentDocument;
+      if (!doc) return;
+      const st = doc.createElement("style");
+      st.textContent = `.collage img{cursor:pointer;transition:filter .15s}
+        .collage img:hover{filter:brightness(1.12) saturate(1.1);outline:6px solid rgba(255,255,255,.9);outline-offset:-6px}`;
+      doc.head.append(st);
+      doc.querySelectorAll(".collage img").forEach((img, i) => {
+        img.title = "Click for another photo";
+        img.addEventListener("click", () => cycle(i));
+      });
+    });
+
+    strip.addEventListener("click", (e) => {
       const btn = e.target.closest("button");
       if (!btn) return;
       const li = btn.closest("li");
-      if (btn.dataset.pin !== undefined) {
-        busy(btn, async () => {
-          await api("POST", `${base}/pin`, { asset_id: li.dataset.id, pinned: !li.classList.contains("pinned") });
-          location.reload();
-        });
-      } else if (btn.dataset.swap !== undefined) {
-        openPicker(li.dataset.index);
+      if (btn.dataset.cycle !== undefined) cycle(li.dataset.index);
+      else if (btn.dataset.pin !== undefined)
+        edit(async () => (await api("POST", `${base}/pin`,
+          { asset_id: li.dataset.id, pinned: !li.classList.contains("pinned") })).data, "Saving…");
+      else if (btn.dataset.swap !== undefined) openPicker(li.dataset.index);
+    });
+
+    $("#reshuffle").addEventListener("click", () =>
+      edit(async () => (await api("POST", `${base}/reshuffle`)).data, "Reshuffling…"));
+
+    approveBtn.addEventListener("click", async () => {
+      // Not busy(): that restores the old label, and setApproved() sets a new one.
+      approveBtn.disabled = true;
+      try {
+        const on = approveBtn.dataset.approved !== "1";
+        const { data } = await api("POST", `${base}/approve`, { approved: on });
+        setApproved(on, data);
+        const next = approveBtn.dataset.next;
+        if (on && next && data.approved_count < 12) location.href = `/calendar/${YEAR}/month/${next}`;
+        else if (on && data.approved_count === 12) toast("Every month approved. Finalise the calendar to unlock export.");
+      } catch (e) {
+        toast(e.message, "error");
+      } finally {
+        approveBtn.disabled = false;
       }
+    });
+
+    async function finalize() {
+      const btn = $("#finalize");
+      busy(btn, async () => {
+        await api("POST", `/api/calendars/${YEAR}/finalize`, { finalized: true });
+        location.href = `/exports?year=${YEAR}`;
+      });
+    }
+    const fin = $("#finalize");
+    if (fin) fin.addEventListener("click", finalize);
+
+    document.addEventListener("keydown", (e) => {
+      if (dlg.open || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+      if (e.key === "ArrowLeft" && $("#prev")) location.href = $("#prev").href;
+      if (e.key === "ArrowRight" && $("#next")) location.href = $("#next").href;
     });
 
     async function openPicker(index, personId) {
@@ -316,7 +435,7 @@
       $(".hint", dlg).textContent =
         data.source === "people" ? "Photos of this birthday person, favourites first. Click one to use it (it will be pinned)."
         : data.source === "album" ? "Photos from this month's album. Click one to use it."
-        : "Random favourites. Click one to use it.";
+        : "Favourites. Click one to use it.";
       ul.innerHTML = "";
       if (!data.candidates.length) ul.innerHTML = "<li class='muted'>No other photos found.</li>";
       data.candidates.forEach((c) => {
@@ -325,11 +444,11 @@
         b.type = "button";
         b.title = c.favourite ? "Favourite" : "";
         b.innerHTML = `<img src="${c.thumb_url}" alt="" loading="lazy">${c.favourite ? "<span>★</span>" : ""}`;
-        b.onclick = () =>
-          busy(b, async () => {
-            await api("POST", `${base}/swap`, { index: parseInt(index, 10), asset_id: c.id });
-            location.reload();
-          });
+        b.onclick = () => {
+          dlg.close();
+          edit(async () => (await api("POST", `${base}/swap`,
+            { index: parseInt(index, 10), asset_id: c.id })).data, "Saving…");
+        };
         li.append(b);
         ul.append(li);
       });

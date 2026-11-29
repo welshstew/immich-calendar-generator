@@ -129,13 +129,16 @@ docker run -d --name immich-family-calendar -p 8080:8080 \
    - **Groups:** create groups such as *Close family*, *Wider family*, *Friend group 1*. One person can be in several. Filter by a group, or tick/untick a whole group at once.
    - **No date of birth:** listed at the top, with a link to fix each one in Immich.
 3. **Calendar.** Choose the options (title, year, photos per month, Monday- or Sunday-first weeks, ages, cover, favourites first, album prefix, print format) and click **Generate calendar**. A progress bar shows what it's doing ("Downloading March photos… 4/6").
-4. **Edit a month.** Click a month in the preview:
-   - **Reshuffle** picks new photos for that month only.
-   - **📌 Pin** keeps a photo in its place through reshuffles.
-   - **⇄ Swap** replaces one photo with another of the same birthday person (or from the month's album / your favourites). Swapped-in photos are pinned automatically.
+4. **Review & finalise.** Click **Review & finalise** (or any month in the preview) to page through the calendar exactly as it will print:
+   - **Click any photo on the page** (or **↻ Next** under it) to cycle to the next photo of the same birthday person, or the next album photo or favourite. Keep clicking to go round them all.
+   - **🔀 Reshuffle all** picks new photos for the whole month; **📌** pins a photo so reshuffles keep it; **⇄** picks a replacement from a list. Photos you cycle or pick are pinned automatically.
+   - **✓ Looks good** approves the month and moves on to the next. The month chips across the top show what's approved; ← → also move between months.
+   - When all 12 months are approved, **Finalise calendar** unlocks the export options.
+
+   Changing a month's photos un-approves that month; changing an option or regenerating means finalising again (changing the print format also clears every approval, because every page changes). Pinning alone doesn't.
 
    Everything is saved per year in `/config/calendars/<year>.json`, so you can come back later. **Update calendar** keeps your choices for any month whose birthdays haven't changed; **Start fresh** re-picks everything except pinned photos.
-5. **Export.** Downloads appear in the list and are kept in `/output`, named like `family-calendar-2027-20261129-201500.pdf`.
+5. **Export** (after finalising). Downloads appear in the list and are kept in `/output`, named like `family-calendar-2027-20261129-201500.pdf`.
 
 ## 5. Printing
 

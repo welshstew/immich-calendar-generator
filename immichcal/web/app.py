@@ -64,6 +64,18 @@ class SwapIn(BaseModel):
     asset_id: str
 
 
+class IndexIn(BaseModel):
+    index: int
+
+
+class ApproveIn(BaseModel):
+    approved: bool = True
+
+
+class FinalizeIn(BaseModel):
+    finalized: bool = True
+
+
 class PinIn(BaseModel):
     asset_id: str
     pinned: bool = True
@@ -218,6 +230,19 @@ def create_app(service: Service | None = None) -> FastAPI:
     @app.post("/api/calendars/{year}/months/{month}/pin")
     def pin(year: int, month: int, body: PinIn):
         return svc.pin(year, month, body.asset_id, body.pinned)
+
+    @app.post("/api/calendars/{year}/months/{month}/cycle")
+    def cycle(year: int, month: int, body: IndexIn):
+        """Swap one photo for the next one of the same person / album / favourites."""
+        return svc.cycle(year, month, body.index)
+
+    @app.post("/api/calendars/{year}/months/{month}/approve")
+    def approve(year: int, month: int, body: ApproveIn | None = None):
+        return svc.approve(year, month, (body or ApproveIn()).approved)
+
+    @app.post("/api/calendars/{year}/finalize")
+    def finalize(year: int, body: FinalizeIn | None = None):
+        return svc.finalize(year, (body or FinalizeIn()).finalized)
 
     # -- previews ---------------------------------------------------------- #
     @app.get("/calendars/{year}/preview", response_class=HTMLResponse)

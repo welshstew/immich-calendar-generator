@@ -7,13 +7,14 @@ import os
 import random
 import re
 import threading
+import time
 from collections import defaultdict
 
 from ..builder import (PRINT_PX, calendar_months, data_uri, downscale, fetch_faces,
                        fetch_photos, fetch_preview,
                        load_people, month_birthdays, photo_count, plan_month, render_calendar)
 from ..cache import ImageCache
-from ..client import Immich
+from ..client import AuthError, Immich, UnreachableError
 from ..dates import MONTHS, parse_birth
 from ..pdf import to_pdf
 from ..render_double import BLEED_MM, FORMATS, render_double, render_vistaprint_images
@@ -22,6 +23,7 @@ from .config import Paths, SettingsStore
 from .jobs import JobManager
 from .state import CalendarStore, GroupStore
 
+POOL_TTL = 600  # seconds to reuse a month's cycling pool before asking Immich again
 UUID_RE = re.compile(r"^[0-9a-fA-F-]{32,36}$")
 EXPORT_RE = re.compile(
     r"^family-calendar-(\d{4})-(?:((?:vistaprint-|youloveprint-|doxzoo-)?a[34]-double)-)?"
@@ -97,6 +99,7 @@ class Service:
         self.preview_font_css = preview_font_css  # used in previews (URLs)
         self.timeout = timeout
         self._locks = defaultdict(threading.RLock)
+        self._pools = {}  # year -> {month key: (time, {pool name: [asset ids]})} for cycling
 
     # ------------------------------------------------------------------ immich
     def api(self, url=None, key=None, insecure=None):
@@ -184,6 +187,11 @@ class Service:
                 v = values["album_prefix"]
                 o["album_prefix"] = None if v is None or not str(v).strip() else str(v).strip()
             o["year"] = year
+            if o != st["options"]:
+                st["finalized_at"] = None
+                if o.get("format", "a4") != st["options"].get("format", "a4"):
+                    for ms in st["months"].values():
+                        ms["approved"] = False
             st["options"] = o
             self.calendars.save(st)
             return o
@@ -232,6 +240,7 @@ class Service:
                     job.update(f"Choosing {name} photos…", 0, 0)
                     self._replan(api, ms, m, people, opts, albums, year)
                     ms["key"] = key
+                    ms["approved"] = False
                 ids = ms["photo_ids"]
                 got = fetch_photos(api, ids, self.cache, on_progress=lambda i, n, _a, name=name:
                                    job.update(f"Downloading {name} photos… {i}/{n}", i, n))
@@ -242,6 +251,8 @@ class Service:
             st["people"] = self.calendars.snapshot_people(people)
             st["missing"] = missing
             st["generated_at"] = dt.datetime.now().isoformat(timespec="seconds")
+            st["finalized_at"] = None
+            self._pools.pop(year, None)
             self.calendars.save(st)
             return {"year": year, "people": len(people), "missing_dob": len(missing),
                     "photos": sum(len(st["months"][str(m)]["photo_ids"]) for m in range(1, 13))}
@@ -279,6 +290,7 @@ class Service:
             got = fetch_photos(api, ms["photo_ids"], self.cache)
             ok = {a for a, _ in got}
             ms["photo_ids"] = [a for a in ms["photo_ids"] if a in ok]
+            self._changed(st, ms)
             self.calendars.save(st)
             return self.month_view(year, month, st)
 
@@ -329,6 +341,7 @@ class Service:
             ids[int(index)] = asset_id
             # A hand-picked photo is pinned so reshuffles keep it.
             ms["pinned"] = [a for a in ms.get("pinned", []) if a != old] + [asset_id]
+            self._changed(st, ms)
             self.calendars.save(st)
             return self.month_view(year, month, st)
 
@@ -347,6 +360,122 @@ class Service:
             self.calendars.save(st)
             return self.month_view(year, month, st)
 
+    # ------------------------------------------------------------------ review
+    @staticmethod
+    def _changed(st, ms):
+        """A month's look changed: it needs approving again, and the calendar re-finalising."""
+        ms["approved"] = False
+        st["finalized_at"] = None
+
+    def _cycle_pool(self, year, month, ms, current):
+        """Stable, ordered asset ids to cycle through for one photo slot."""
+        key = (month, ms["source"], tuple(ms.get("celebrants", [])), ms.get("album_id"))
+        cached = self._pools.get(year, {}).get(key)
+        if cached and time.time() - cached[0] < POOL_TTL:
+            pools = cached[1]
+        else:
+            api = self.api()
+            pools = {}
+            if ms["source"] == "people":
+                for pid in ms.get("celebrants", []):
+                    favs = api.search(size=250, personIds=[pid], isFavorite=True)
+                    rest = api.search(size=250, personIds=[pid])
+                    seen, ids = set(), []
+                    for a in favs + rest:
+                        if a["id"] not in seen:
+                            seen.add(a["id"])
+                            ids.append(a["id"])
+                    pools[pid] = ids
+            elif ms["source"] == "album":
+                pools["album"] = [a["id"] for a in api.album_assets(ms["album_id"])]
+            else:
+                favs = api.search(size=250, isFavorite=True)
+                pools["favourites"] = [a["id"] for a in favs]
+            self._pools.setdefault(year, {})[key] = (time.time(), pools)
+        # The slot keeps following the person whose photos it shows.
+        for ids in pools.values():
+            if current in ids:
+                return ids
+        merged, seen = [], set()
+        for ids in pools.values():
+            for a in ids:
+                if a not in seen:
+                    seen.add(a)
+                    merged.append(a)
+        return merged
+
+    def cycle(self, year, month, index):
+        """Replace one photo with the next one from the same pool (same person / album / favourites)."""
+        year, month = check_year(year), check_month(month)
+        self._not_busy(year)
+        with self._lock(year):
+            st = self._generated(year)
+            ms = st["months"][str(month)]
+            ids = ms["photo_ids"]
+            index = int(index)
+            if not 0 <= index < len(ids):
+                raise NotFound("No photo at that position")
+            current = ids[index]
+            pool = self._cycle_pool(year, month, ms, current)
+            start = pool.index(current) + 1 if current in pool else 0
+            used = set(ids)
+            api = self.api()
+            for k in range(len(pool)):
+                cand = pool[(start + k) % len(pool)]
+                if cand in used:
+                    continue
+                try:
+                    fetch_preview(api, cand, self.cache)
+                except (AuthError, UnreachableError):
+                    raise
+                except RuntimeError:
+                    continue  # unreadable photo: skip to the next one
+                ids[index] = cand
+                ms["pinned"] = [a for a in ms.get("pinned", []) if a != current] + [cand]
+                self._changed(st, ms)
+                self.calendars.save(st)
+                return self.month_view(year, month, st)
+            raise ValueError("There are no other photos to cycle to for this month.")
+
+    def approve(self, year, month, approved=True):
+        year, month = check_year(year), check_month(month)
+        with self._lock(year):
+            st = self._generated(year)
+            st["months"][str(month)]["approved"] = bool(approved)
+            if not approved:
+                st["finalized_at"] = None
+            self.calendars.save(st)
+            return self.review_state(st)
+
+    def finalize(self, year, finalized=True):
+        year = check_year(year)
+        self._not_busy(year)
+        with self._lock(year):
+            st = self._generated(year)
+            if finalized:
+                todo = [MONTHS[m - 1] for m in range(1, 13)
+                        if not st["months"][str(m)].get("approved")]
+                if todo:
+                    raise ValueError("Approve every month before finalising. Still to check: "
+                                     + ", ".join(todo) + ".")
+                st["finalized_at"] = dt.datetime.now().isoformat(timespec="seconds")
+            else:
+                st["finalized_at"] = None
+            self.calendars.save(st)
+            return self.review_state(st)
+
+    @staticmethod
+    def review_state(st):
+        approved = [m for m in range(1, 13) if st["months"].get(str(m), {}).get("approved")]
+        return {"approved": approved, "approved_count": len(approved),
+                "finalized_at": st.get("finalized_at")}
+
+    def _finalized(self, year):
+        st = self._generated(year)
+        if not st.get("finalized_at"):
+            raise ValueError("Review and finalise the calendar preview before exporting.")
+        return st
+
     # ------------------------------------------------------------------ views
     def month_view(self, year, month, st=None):
         st = st or self._generated(year)
@@ -356,7 +485,7 @@ class Service:
         pins = set(ms.get("pinned", []))
         return {
             "month": month, "name": MONTHS[month - 1], "source": ms["source"],
-            "album": ms.get("album"),
+            "album": ms.get("album"), "approved": bool(ms.get("approved")),
             "photos": [{"id": a, "index": i, "url": f"/img/preview/{a}",
                         "thumb_url": f"/img/thumb/{a}", "pinned": a in pins}
                        for i, a in enumerate(ms["photo_ids"])],
@@ -372,7 +501,8 @@ class Service:
                   if st.get("generated_at") else [])
         return {"year": year, "options": st["options"], "generated_at": st.get("generated_at"),
                 "excluded": st["excluded"], "missing": st.get("missing", []),
-                "months": months, "job": job.to_dict() if job else None}
+                "months": months, "job": job.to_dict() if job else None,
+                **self.review_state(st)}
 
     # ------------------------------------------------------------------ rendering
     def _embedded_images(self, st, people, print_px=None, job=None):
@@ -483,7 +613,7 @@ class Service:
     # ------------------------------------------------------------------ export
     def start_export(self, year, pdf=True, printer=None, fmt=None):
         year = check_year(year)
-        st = self._generated(year)
+        st = self._finalized(year)
         if printer is None:
             return self.jobs.submit("export", year, lambda job: self._export(job, year, pdf))
         if printer not in PRINTERS:
@@ -498,7 +628,7 @@ class Service:
         """Print-ready PDF for a UK print service: 3 mm bleed, pages in reading order."""
         import tempfile
         with self._lock(year):
-            st = self._generated(year)
+            st = self._finalized(year)
             opts = self.calendars.options(st)
             people = self.calendars.people_from_snapshot(st)
             faces, photos = self._embedded_images(st, people, PRINT_PX[fmt], job)
@@ -523,7 +653,7 @@ class Service:
 
     def _export(self, job, year, pdf):
         with self._lock(year):
-            st = self._generated(year)
+            st = self._finalized(year)
             fmt = st["options"].get("format", "a4")
             job.update("Building the HTML file…")
             doc = self._render(st, embed=True, job=job)
@@ -543,14 +673,14 @@ class Service:
         year = check_year(year)
         if fmt not in FORMATS:
             raise ValueError("Format must be a4-double or a3-double")
-        self._generated(year)
+        self._finalized(year)
         return self.jobs.submit("vistaprint", year, lambda job: self._vistaprint(job, year, fmt))
 
     def _vistaprint(self, job, year, fmt):
         """ZIP for Vistaprint's design studio: photo-page images, face images, instructions."""
         from .vistaprint import build_pack
         with self._lock(year):
-            st = self._generated(year)
+            st = self._finalized(year)
             opts = self.calendars.options(st)
             people = self.calendars.people_from_snapshot(st)
             faces, photos = self._embedded_images(st, people, PRINT_PX[fmt], job)

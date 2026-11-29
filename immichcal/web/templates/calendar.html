@@ -4,7 +4,13 @@
 {% set o = s.options %}
 <div class="head-row">
   <h1>Calendar {{ year }}</h1>
-  {% if s.generated_at %}<a class="btn primary" href="/exports?year={{ year }}">Next: export →</a>{% endif %}
+  {% if s.generated_at %}
+  <div class="final-status">
+    <span class="muted">{{ s.approved_count }} of 12 months approved</span>
+    {% if s.finalized_at %}<span class="badge ok">✓ Finalised</span><a class="btn primary" href="/exports?year={{ year }}">Export →</a>
+    {% else %}<a class="btn primary" href="/calendar/{{ year }}/month/{{ ((range(1, 13)|reject('in', s.approved)|list) or [1])[0] }}">Review &amp; finalise →</a>{% endif %}
+  </div>
+  {% endif %}
 </div>
 
 <div class="layout">
@@ -58,11 +64,11 @@
 </div>
 
 {% if pages %}
-<h2>Preview <span class="muted">· click a month to edit its photos</span></h2>
+<h2>Preview <span class="muted">· click a month to review it: click photos to cycle them, then approve</span></h2>
 <ul class="thumbs">
   {% for p in pages %}
   <li>
-    {% if p.month %}<a href="/calendar/{{ year }}/month/{{ p.month }}" class="thumb">{% else %}<span class="thumb">{% endif %}
+    {% if p.month %}<a href="/calendar/{{ year }}/month/{{ p.month }}" class="thumb">{% if p.info.approved %}<span class="ok-tick" title="Approved">✓</span>{% endif %}{% else %}<span class="thumb">{% endif %}
       <span class="frame" data-w="{{ frame_w }}" style="aspect-ratio: {{ frame_w }} / {{ frame_h }}"><iframe style="width: {{ frame_w }}px; height: {{ frame_h }}px" src="/calendars/{{ year }}/page/{{ p.index }}?bare=1" loading="lazy" tabindex="-1" title="{{ p.label }}"></iframe></span>
       <span class="label">{{ p.label }}
         {% if p.info %}<small>{% if p.info.source == 'album' %}album{% elif p.info.source == 'people' %}{{ p.info.birthdays|length }} birthday{{ '' if p.info.birthdays|length == 1 else 's' }}{% else %}favourites{% endif %}{% set np = p.info.photos|selectattr('pinned')|list|length %}{% if np %} · 📌{{ np }}{% endif %}</small>{% endif %}

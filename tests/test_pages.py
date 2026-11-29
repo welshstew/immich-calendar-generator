@@ -1,4 +1,4 @@
-from test_web import KEY, YEAR, make_client, mock, paths, run_job  # noqa: F401  (fixtures)
+from test_web import KEY, YEAR, finalize, make_client, mock, paths, run_job  # noqa: F401  (fixtures)
 
 import pytest
 
@@ -49,12 +49,15 @@ def test_calendar_pages_after_generate(client):
     assert html.count("<iframe") == 13 and "Update calendar" in html
     assert "Frank Nodob" in html  # left-out warning
     month = c.get(f"/calendar/{YEAR}/month/3").text
-    assert "Reshuffle March" in month and month.count("data-swap") == 6
+    assert "Reshuffle all" in month and month.count("data-swap") == 6
     assert f"/calendars/{YEAR}/page/3?bare=1" in month
     bare = c.get(f"/calendars/{YEAR}/page/3?bare=1").text
     assert "box-shadow:none" in bare
     ex = c.get(f"/exports?year={YEAR}").text
-    assert "Export HTML + PDF" in ex
+    assert "Finalise the preview first" in ex and "Export HTML + PDF" not in ex
+    finalize(c)
+    ex = c.get(f"/exports?year={YEAR}").text
+    assert "Export HTML + PDF" in ex and "Vistaprint upload pack" in ex
 
 
 def test_month_page_redirects_before_generate(client):

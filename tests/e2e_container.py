@@ -82,6 +82,9 @@ def main():
             print("connection:", call(base, "POST", "/api/settings/test", {}))
             job = wait_job(base, call(base, "POST", f"/api/calendars/{YEAR}/generate", {}))
             assert job["status"] == "done", job
+            for m in range(1, 13):
+                call(base, "POST", f"/api/calendars/{YEAR}/months/{m}/approve", {"approved": True})
+            call(base, "POST", f"/api/calendars/{YEAR}/finalize", {"finalized": True})
             job = wait_job(base, call(base, "POST", f"/api/calendars/{YEAR}/export", {"pdf": True}))
             assert job["status"] == "done", job
             files = job["result"]["files"]

@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 from pypdf import PdfReader
-from test_web import KEY, YEAR, mock, names, paths, run_job  # noqa: F401  (fixtures)
+from test_web import KEY, YEAR, finalize, mock, names, paths, run_job  # noqa: F401  (fixtures)
 
 from immichcal.pdf import find_browser
 from immichcal.render_double import upload_image_size
@@ -63,6 +63,7 @@ def test_double_preview_shows_month_as_it_hangs(gen):
 def test_double_pdf_pages_and_faces(gen, paths, mock, fmt, size):  # noqa: F811
     c, svc = gen
     c.put(f"/api/calendars/{YEAR}/options", json={"format": fmt})
+    finalize(c)
     res, job = run_job(c, svc, f"/api/calendars/{YEAR}/export", {"pdf": True})
     assert res["status"] == "done", res
     html_name, pdf_name = res["result"]["files"]
@@ -87,6 +88,7 @@ def test_double_pdf_pages_and_faces(gen, paths, mock, fmt, size):  # noqa: F811
 @pytest.mark.parametrize("fmt", ["a4-double", "a3-double"])
 def test_vistaprint_pack(gen, paths, fmt):  # noqa: F811
     c, svc = gen
+    finalize(c)
     res, job = run_job(c, svc, f"/api/calendars/{YEAR}/vistaprint", {"format": fmt})
     assert res["status"] == "done", res
     (name,) = res["result"]["files"]
@@ -125,6 +127,7 @@ def test_vistaprint_rejects_bad_format(gen):
 @pytest.mark.parametrize("fmt,trim", [("a4-double", (297, 210)), ("a3-double", (420, 297))])
 def test_print_service_pdf_has_bleed_and_26_pages(gen, paths, printer, fmt, trim):  # noqa: F811
     c, svc = gen
+    finalize(c)
     res, _ = run_job(c, svc, f"/api/calendars/{YEAR}/export", {"printer": printer, "format": fmt})
     assert res["status"] == "done", res
     (name,) = res["result"]["files"]
@@ -145,6 +148,7 @@ def test_print_service_pdf_has_bleed_and_26_pages(gen, paths, printer, fmt, trim
 
 def test_print_service_needs_double_format(gen):
     c, _ = gen
+    finalize(c)
     r = c.post(f"/api/calendars/{YEAR}/export", json={"printer": "doxzoo"})  # options format is a4
     assert r.status_code == 400 and "A4 Double or A3 Double" in r.json()["error"]
     r = c.post(f"/api/calendars/{YEAR}/export", json={"printer": "acme", "format": "a4-double"})
