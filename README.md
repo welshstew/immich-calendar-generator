@@ -234,7 +234,7 @@ The end-to-end script starts the mock, runs the image, generates and exports, an
 | `immichcal/web/` | FastAPI app, background jobs, pages, exports |
 | `tests/mock_immich.py` | Fake Immich (v3 API shapes) used by the tests |
 
-**CI:** `.gitea/workflows/ci.yml` runs the tests and builds the image on every push to the Gitea repo. `.github/workflows/publish.yml` publishes the multi-arch image to GHCR when a `v*.*.*` tag is pushed (`:1.2.3`, `:1.2`, `:1`, `:latest`), or `:edge` when run by hand.
+**CI:** `.gitea/workflows/ci.yml` runs the tests and builds the image on every push to the Gitea repo, then **deploys it on tower** ([`deploy/tower.sh`](deploy/tower.sh)): it replaces the `immich-family-calendar` container (port 8080, `/mnt/user/appdata/immich-family-calendar`), finds the running Immich server container and connects to it (by name on its custom network, or through its published port on the default bridge), waits for the healthcheck and runs the app's Immich connection test. The Immich key comes from the repository secret `IMMICH_API_KEY` (*Settings → Actions → Secrets*). `.github/workflows/publish.yml` publishes the multi-arch image to GHCR when a `v*.*.*` tag is pushed (`:1.2.3`, `:1.2`, `:1`, `:latest`), or `:edge` when run by hand.
 
 ## 9. Troubleshooting
 
