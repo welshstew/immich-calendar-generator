@@ -10,3 +10,4 @@ family-calendar-*.pdf
 .e2e/
 .env
 .env.*
+demo/immich/.secrets.json
