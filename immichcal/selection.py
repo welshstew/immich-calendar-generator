@@ -1,0 +1,90 @@
+"""Photo selection for each month's collage.
+
+`pinned` asset ids are always kept (first, in order) and the rest of the
+collage is filled around them. With no pins the behaviour, including the
+sequence of random-number calls, is identical to the original script.
+"""
+
+from .dates import MONTHS
+
+
+def find_album_for_month(albums, prefix, month_idx):
+    if not prefix:
+        return None
+    month = MONTHS[month_idx - 1].lower()
+    short = month[:3]
+    p = prefix.lower().strip()
+    for a in albums:
+        name = (a.get("albumName") or "").lower().strip()
+        if not name.startswith(p):
+            continue
+        rest = name[len(p):].strip(" -–:_")
+        if rest in (month, short, str(month_idx), f"{month_idx:02d}"):
+            return a
+    return None
+
+
+def pick_month_photos(api, people, n, rng, favourites_first=True, pinned=()):
+    """Choose up to n asset ids featuring the given people."""
+    chosen, seen = list(pinned), set(pinned)
+    if len(chosen) >= n:
+        return chosen
+
+    def take(items, k):
+        k = min(k, n - len(chosen))
+        got = 0
+        for a in items:
+            if got >= k:
+                break
+            if a["id"] in seen:
+                continue
+            seen.add(a["id"])
+            chosen.append(a["id"])
+            got += 1
+        return got
+
+    def pool(person_ids):
+        favs = api.search(personIds=person_ids, isFavorite=True) if favourites_first else []
+        rest = api.search(personIds=person_ids)
+        rng.shuffle(favs)
+        rng.shuffle(rest)
+        return favs + rest
+
+    ids = [p["id"] for p in people]
+
+    # 1) Group shots of everyone celebrating this month together.
+    if len(ids) >= 2:
+        group = pool(ids)
+        take(group, max(1, n // 3))
+
+    # 2) Then round-robin each person so everyone is featured.
+    pools = {pid: pool([pid]) for pid in ids}
+    progress = True
+    while len(chosen) < n and progress:
+        progress = False
+        for pid in ids:
+            if len(chosen) >= n:
+                break
+            if take(pools[pid], 1):
+                progress = True
+    return chosen
+
+
+def pick_filler_photos(api, n, rng, pinned=()):
+    pinned = list(pinned)
+    if len(pinned) >= n:
+        return pinned
+    items = api.random(size=n * 3, isFavorite=True) or api.random(size=n * 3)
+    rng.shuffle(items)
+    keep = set(pinned)
+    items = [a for a in items if a["id"] not in keep]
+    return pinned + [a["id"] for a in items[: n - len(pinned)]]
+
+
+def pick_album_photos(assets, n, rng, pinned=()):
+    pinned = list(pinned)
+    assets = list(assets)
+    rng.shuffle(assets)
+    keep = set(pinned)
+    rest = [x["id"] for x in assets if x["id"] not in keep]
+    return (pinned + rest)[: max(n, len(pinned))]
