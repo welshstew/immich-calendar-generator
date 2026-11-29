@@ -1,3 +1,6 @@
+# docker compose up -d   (with Podman: mkdir -p config output && podman compose up -d)
+# Replace OWNER with the GitHub account that publishes the image, or keep
+# "build: ." to build locally.
 services:
   immich-family-calendar:
     image: ghcr.io/OWNER/immich-family-calendar:latest

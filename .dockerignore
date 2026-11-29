@@ -5,7 +5,7 @@
 **/__pycache__
 **/*.pyc
 .pytest_cache
-tests
+tests/fixtures/__pycache__
 config
 output
 *.html

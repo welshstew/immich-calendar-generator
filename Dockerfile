@@ -1,10 +1,10 @@
 # Immich Family Calendar: web UI + headless Chromium for PDF export.
-FROM python:3.12-slim
+FROM python:3.12-slim AS runtime
 
 ARG VERSION=dev
 LABEL org.opencontainers.image.title="Immich Family Calendar" \
       org.opencontainers.image.description="Printable family birthday calendar built from your Immich people and photos" \
-      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.source="https://github.com/OWNER/immich-family-calendar" \
       org.opencontainers.image.version="${VERSION}"
 
 # chromium-headless-shell: PDF export (no desktop/GTK dependencies).  tzdata: TZ support.  setpriv (util-linux, already in the
@@ -43,3 +43,17 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 
 ENTRYPOINT ["/entrypoint.sh"]
 CMD ["python", "-m", "immichcal.web"]
+
+# ---------------------------------------------------------------------------
+# Test stage: runs the full test suite (including real PDF/image rendering with
+# this image's Chromium) during the build.  Not part of the shipped image.
+#   docker build --target test .
+# ---------------------------------------------------------------------------
+FROM runtime AS test
+COPY requirements-dev.txt ./
+RUN pip install --no-cache-dir -r requirements-dev.txt
+COPY tests ./tests
+RUN python -m pytest -q -p no:cacheprovider tests
+
+# The default target is the runtime image.
+FROM runtime
