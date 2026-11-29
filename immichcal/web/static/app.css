@@ -191,3 +191,18 @@ table.exports { width: 100%; border-collapse: collapse; background: var(--card);
 .mini.pin.on { filter: none; opacity: 1; background: #fbe7c6; border-color: #d9902b; }
 @media (prefers-color-scheme: dark) { .mini.pin.on { background: #4a3517; } }
 .strip .acts { flex-wrap: nowrap; }
+
+/* move & zoom editor */
+dialog.adjust { width: auto; max-width: 94vw; }
+.adj-stage { display: grid; place-items: center; padding: 6px 0; }
+.adj-box { position: relative; overflow: hidden; border-radius: 6px; background: #000; cursor: grab;
+           touch-action: none; user-select: none; box-shadow: 0 0 0 1px var(--line); }
+.adj-box.dragging { cursor: grabbing; }
+.adj-box img { display: block; pointer-events: none; }
+.adj-controls { justify-content: flex-end; }
+.adj-controls .zoom { display: flex; align-items: center; gap: 8px; margin: 0 auto 0 0; font-weight: 600; }
+.adj-controls input[type=range] { width: 200px; accent-color: var(--accent); }
+.strip li.framed .n::before { content: "✥ "; }
+.strip { grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); }
+.strip .acts { gap: 4px; }
+.strip .acts .mini { white-space: nowrap; }

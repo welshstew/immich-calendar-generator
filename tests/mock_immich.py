@@ -101,10 +101,24 @@ class World:
         return sum(1 for r in self.requests if r.startswith(prefix))
 
     @staticmethod
-    def jpeg(colour, size, label=""):
+    def jpeg(colour, size, label="", face=False):
         img = Image.new("RGB", size, colour)
+        d = ImageDraw.Draw(img)
+        if face:
+            # A faint 10% grid and a white "face" off-centre (30% across, 35% down),
+            # so framing/zoom is easy to check by eye.
+            w, h = size
+            line = tuple(min(255, c + 40) for c in colour)
+            for i in range(1, 10):
+                d.line([(w * i // 10, 0), (w * i // 10, h)], fill=line, width=max(1, w // 400))
+                d.line([(0, h * i // 10), (w, h * i // 10)], fill=line, width=max(1, w // 400))
+            cx, cy, r = w * 0.30, h * 0.35, h * 0.12
+            d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(250, 245, 235), outline=(40, 40, 40), width=max(2, w // 300))
+            for ex in (-0.35, 0.35):
+                d.ellipse((cx + ex * r - r * .12, cy - r * .25 - r * .12, cx + ex * r + r * .12, cy - r * .25 + r * .12), fill=(40, 40, 40))
+            d.arc((cx - r * .5, cy - r * .3, cx + r * .5, cy + r * .5), 20, 160, fill=(40, 40, 40), width=max(2, w // 300))
         if label:
-            ImageDraw.Draw(img).text((10, 10), label, fill=(255, 255, 255))
+            d.text((10, 10), label, fill=(255, 255, 255))
         buf = io.BytesIO()
         img.save(buf, "JPEG", quality=85)
         return buf.getvalue()
@@ -187,7 +201,7 @@ def make_handler(world: World):
                 if not a:
                     return self._send(404, {"message": "Not found"})
                 dims = {"preview": (1440, 1080), "fullsize": (2400, 1800)}.get(q.get("size"), (250, 188))
-                return self._send(200, world.jpeg(a["_colour"], dims, a["_label"]), "image/jpeg")
+                return self._send(200, world.jpeg(a["_colour"], dims, a["_label"], face=True), "image/jpeg")
             if method == "GET" and parts == ["albums"]:
                 return self._send(200, [world.public(al) for al in world.albums])
             if method == "GET" and len(parts) == 2 and parts[0] == "albums":
