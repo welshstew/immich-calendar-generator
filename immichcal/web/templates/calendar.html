@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Calendar {{ year }}{% endblock %}
+{% block main %}
+{% set o = s.options %}
+<div class="head-row">
+  <h1>Calendar {{ year }}</h1>
+  {% if s.generated_at %}
+  <div class="final-status">
+    <span class="muted">{{ s.approved_count }} of 12 months approved</span>
+    {% if s.finalized_at %}<span class="badge ok">✓ Finalised</span><a class="btn primary" href="/exports?year={{ year }}">Export →</a>
+    {% else %}<a class="btn primary" href="/calendar/{{ year }}/month/{{ ((range(1, 13)|reject('in', s.approved)|list) or [1])[0] }}">Review &amp; finalise →</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<div class="layout">
+<form id="options" class="card options">
+  <h2>Options</h2>
+  <label>Title <input name="title" value="{{ o.title }}" maxlength="120" required></label>
+  <label>Print format
+    <select name="format">
+      {% for k, label in formats.items() %}<option value="{{ k }}" {% if (o.format or 'a4') == k %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <small>The Double formats hang open with the binding in the middle: photos above, dates below (Vistaprint A4/A3 Double).</small></label>
+  <label>Photos per month <input name="photos" type="number" min="1" max="12" value="{{ o.photos }}"></label>
+  <label>Weeks start on
+    <select name="monday_first">
+      <option value="true" {% if o.monday_first %}selected{% endif %}>Monday</option>
+      <option value="false" {% if not o.monday_first %}selected{% endif %}>Sunday</option>
+    </select></label>
+  <label class="check"><input type="checkbox" name="show_ages" {% if o.show_ages %}checked{% endif %}> Show ages ("turns 40")</label>
+  <label class="check"><input type="checkbox" name="cover" {% if o.cover %}checked{% endif %}> Cover page</label>
+  <label class="check"><input type="checkbox" name="favourites_first" {% if o.favourites_first %}checked{% endif %}> Prefer favourite photos</label>
+  <label class="check"><input type="checkbox" name="include_hidden" {% if o.include_hidden %}checked{% endif %}> Include people hidden in Immich</label>
+  <label>Album prefix
+    <input name="album_prefix" value="{{ o.album_prefix or '' }}" placeholder="Calendar {{ year }}">
+    <small>An Immich album called "<i>{{ o.album_prefix or ('Calendar ' ~ year) }} - March</i>" supplies March's photos.</small>
+  </label>
+  <div class="row">
+    <button class="btn" type="submit">Save options</button>
+  </div>
+</form>
+
+<section class="card gen">
+  <h2>Generate</h2>
+  {% if s.generated_at %}
+  <p class="muted">Last generated {{ s.generated_at.replace('T', ' ') }}. Generating again keeps your photo choices for months that haven't changed.</p>
+  {% else %}
+  <p class="muted">Picks photos for every month from Immich. You can reshuffle, swap and pin photos afterwards.</p>
+  {% endif %}
+  <div class="row">
+    <button class="btn primary" id="generate">{{ 'Update calendar' if s.generated_at else 'Generate calendar' }}</button>
+    {% if s.generated_at %}<button class="btn" id="fresh" title="New photos for every month (pinned photos stay)">Start fresh</button>{% endif %}
+  </div>
+  <div id="progress" class="progress" hidden>
+    <div class="bar"><span></span></div>
+    <p class="msg"></p>
+  </div>
+  {% if s.missing %}
+  <p class="warn-text">⚠ {{ s.missing|length }} named {{ 'person has' if s.missing|length == 1 else 'people have' }} no date of birth and {{ 'was' if s.missing|length == 1 else 'were' }} left out:
+    {{ s.missing|map(attribute='name')|join(', ') }}. <a href="/people?year={{ year }}">Fix →</a></p>
+  {% endif %}
+</section>
+</div>
+
+{% if pages %}
+<h2>Preview <span class="muted">· click a month to review it: click photos to cycle them, then approve</span></h2>
+<ul class="thumbs">
+  {% for p in pages %}
+  <li>
+    {% if p.month %}<a href="/calendar/{{ year }}/month/{{ p.month }}" class="thumb">{% if p.info.approved %}<span class="ok-tick" title="Approved">✓</span>{% endif %}{% else %}<span class="thumb">{% endif %}
+      <span class="frame" data-w="{{ frame_w }}" style="aspect-ratio: {{ frame_w }} / {{ frame_h }}"><iframe style="width: {{ frame_w }}px; height: {{ frame_h }}px" src="/calendars/{{ year }}/page/{{ p.index }}?bare=1" loading="lazy" tabindex="-1" title="{{ p.label }}"></iframe></span>
+      <span class="label">{{ p.label }}
+        {% if p.info %}<small>{% if p.info.source == 'album' %}album{% elif p.info.source == 'people' %}{{ p.info.birthdays|length }} birthday{{ '' if p.info.birthdays|length == 1 else 's' }}{% else %}favourites{% endif %}{% set np = p.info.photos|selectattr('pinned')|list|length %}{% if np %} · 📌{{ np }}{% endif %}</small>{% endif %}
+      </span>
+    {% if p.month %}</a>{% else %}</span>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}
+{% block script %}<script>Pages.calendar({{ s.job|tojson }});</script>{% endblock %}

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Export {{ year }}{% endblock %}
+{% block main %}
+<h1>Export {{ year }}</h1>
+{% if s.generated_at and not s.finalized_at %}
+<section class="card narrow lock">
+  <h2>🔒 Finalise the preview first</h2>
+  <p>Check each month in the preview (click photos to cycle them), approve it, then finalise.
+     Export options appear here once the calendar is finalised.</p>
+  <p><b>{{ s.approved_count }} of 12</b> months approved.</p>
+  <a class="btn primary" href="/calendar/{{ year }}/month/{{ ((range(1, 13)|reject('in', s.approved)|list) or [1])[0] }}">Review &amp; finalise →</a>
+</section>
+{% endif %}
+{% if s.finalized_at %}
+<div class="banner">✓ Finalised {{ s.finalized_at.replace('T', ' ') }}. Changing any photo or option un-finalises it.
+  <a href="/calendar/{{ year }}/month/1">Back to the preview</a></div>
+<section class="card narrow">
+  <p>Makes a self-contained HTML file and a PDF in your chosen print format
+    (<b>{{ formats[s.options.format or 'a4'] }}</b>, change it on the <a href="/calendar/{{ year }}">Calendar</a> page),
+    with no margins and backgrounds on. Files are kept in <code>/output</code>.</p>
+  <div class="row">
+    <button class="btn primary" data-export="pdf">Export HTML + PDF</button>
+    <button class="btn" data-export="html">HTML only</button>
+  </div>
+  <div id="progress" class="progress" hidden><div class="bar indeterminate"><span></span></div><p class="msg"></p></div>
+</section>
+{% elif not s.generated_at %}
+<div class="banner">Nothing to export for {{ year }} yet. <a href="/calendar/{{ year }}">Generate the calendar first</a>.</div>
+{% endif %}
+
+{% if s.finalized_at %}
+<section class="card narrow">
+  <h2>Vistaprint upload pack</h2>
+  <p>Vistaprint's A4 Double and A3 Double wall calendars (middle binding) are made in their online designer, which doesn't take a finished PDF.
+     This ZIP has a 300&nbsp;DPI image for the cover and each month's photo page (with 3&nbsp;mm bleed), a round face for every birthday to drop onto its date,
+     and a README with step-by-step instructions and a birthday checklist.</p>
+  <div class="row">
+    <button class="btn" data-vistaprint="a4-double">A4 Double pack</button>
+    <button class="btn" data-vistaprint="a3-double">A3 Double pack</button>
+  </div>
+  <div id="vp-progress" class="progress" hidden><div class="bar"><span></span></div><p class="msg"></p></div>
+</section>
+{% endif %}
+
+{% if s.finalized_at %}
+<section class="card">
+  <h2>UK print services</h2>
+  <p>Print-ready PDFs for wire-bound wall calendars with two pages per month (photos above, dates below):
+     a 3&nbsp;mm bleed on every page, 20&nbsp;mm kept clear at the binding, fonts embedded, 26 pages in the order the printers ask for
+     (front cover, then photo + dates page for each month, then back cover).</p>
+  <div class="printers">
+    <div>
+      <h3>YouLovePrint</h3>
+      <div class="row">
+        <button class="btn" data-printer="youloveprint" data-format="a4-double">A4 landscape PDF</button>
+        <button class="btn" data-printer="youloveprint" data-format="a3-double">A3 landscape PDF</button>
+      </div>
+      <ol class="steps">
+        <li>On youloveprint.co.uk open <b>Calendars → Wall Calendars</b>.</li>
+        <li>Choose the size to match the PDF (A4 or A3 <b>landscape</b>) and <b>26 pages</b>. Binding is wiro at the top.</li>
+        <li>Upload the PDF and check the digital proof: each month's photo page should hang above the wire with its dates page below.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>Doxzoo</h3>
+      <div class="row">
+        <button class="btn" data-printer="doxzoo" data-format="a4-double">A4 landscape PDF</button>
+        <button class="btn" data-printer="doxzoo" data-format="a3-double">A3 landscape PDF</button>
+      </div>
+      <ol class="steps">
+        <li>On doxzoo.com open <b>Calendar Printing</b> and upload the PDF.</li>
+        <li>Choose A4 or A3 <b>landscape</b>, <b>double sided (2 pages per month)</b>, wire bound on the top edge, 26 pages.</li>
+        <li>Use the online preview to check the photo and dates pages pair up before ordering.</li>
+      </ol>
+    </div>
+  </div>
+  <div id="pr-progress" class="progress" hidden><div class="bar"><span></span></div><p class="msg"></p></div>
+</section>
+{% endif %}
+
+<h2>Past exports</h2>
+{% if exports %}
+<table class="exports">
+  <thead><tr><th>File</th><th>Year</th><th>Type</th><th>Size</th><th></th></tr></thead>
+  <tbody>
+  {% for e in exports %}
+  <tr><td><code>{{ e.name }}</code></td><td>{{ e.year }}</td><td>{{ {'a4': 'A4 portrait', 'a4-double': 'A4 Double', 'a3-double': 'A3 Double', 'vistaprint-a4-double': 'Vistaprint A4 pack', 'vistaprint-a3-double': 'Vistaprint A3 pack', 'youloveprint-a4-double': 'YouLovePrint A4', 'youloveprint-a3-double': 'YouLovePrint A3', 'doxzoo-a4-double': 'Doxzoo A4', 'doxzoo-a3-double': 'Doxzoo A3'}.get(e.kind, e.kind) }}</td><td>{{ '%.1f'|format(e.size / 1e6) }} MB</td>
+      <td><a class="btn small" href="{{ e.url }}" download>Download</a>
+          {% if not e.name.endswith('.zip') %}<a class="btn small" href="{{ e.url }}" target="_blank" rel="noopener">Open</a>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="muted">No exports yet.</p>{% endif %}
+
+<section class="card tips">
+  <h3>Printing tips</h3>
+  <ul>
+    <li>Print the PDF at <b>A4, 100% / actual size</b>. Don't use "fit to page".</li>
+    <li>Printing the HTML from a browser instead? Set <b>Margins: None</b> and turn <b>Background graphics</b> on.</li>
+    <li>A4 portrait: 13 pages, the cover plus 12 months (12 if the cover is off).</li>
+    <li>A4/A3 Double: 26 landscape pages: the cover, each month's photo page followed by its dates page, then the back cover (25 if the cover is off).</li>
+  </ul>
+</section>
+{% endblock %}
+{% block script %}<script>Pages.exports();</script>{% endblock %}

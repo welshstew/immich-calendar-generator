@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Family Calendar{% endblock %} · Immich Family Calendar</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/app.css?v={{ version }}">
+</head>
+<body data-year="{{ year }}">
+<header class="top">
+  <a class="brand" href="/"><img src="/static/icon.svg" alt="">Family Calendar</a>
+  <nav>
+    <a href="/calendar/{{ year }}" {% if active == 'calendar' %}class="on"{% endif %}>Calendar</a>
+    <a href="/people?year={{ year }}" {% if active == 'people' %}class="on"{% endif %}>People</a>
+    <a href="/exports?year={{ year }}" {% if active == 'exports' %}class="on"{% endif %}>Export</a>
+    <a href="/settings" {% if active == 'settings' %}class="on"{% endif %}>Settings</a>
+  </nav>
+  {% if active != 'settings' %}
+  <form class="yearpick" method="get" action="{% if active == 'calendar' %}/calendar{% else %}/{{ active }}{% endif %}">
+    <label>Year <input type="number" name="year" value="{{ year }}" min="1900" max="2200"></label>
+    <button class="btn small">Go</button>
+  </form>
+  {% endif %}
+</header>
+{% if not configured and active != 'settings' %}
+<div class="banner warn">Immich isn't connected yet. <a href="/settings">Add your Immich URL and API key</a>.</div>
+{% endif %}
+<main>{% block main %}{% endblock %}</main>
+<div id="toasts" aria-live="polite"></div>
+<footer>Immich Family Calendar {{ version }} · read-only access to Immich</footer>
+<script src="/static/app.js?v={{ version }}"></script>
+{% block script %}{% endblock %}
+</body>
+</html>

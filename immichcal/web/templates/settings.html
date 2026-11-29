@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block main %}
+<h1>Settings</h1>
+<form id="settings" class="card narrow" autocomplete="off">
+  <label>Immich URL
+    <input name="immich_url" type="url" required placeholder="http://192.168.1.20:2283"
+           value="{{ settings.immich_url }}" {% if settings.url_from_env %}disabled{% endif %}>
+    {% if settings.url_from_env %}<small>Set by the IMMICH_URL environment variable.</small>
+    {% else %}<small>The address you open Immich at, e.g. http://immich_server:2283 on the same Docker network.</small>{% endif %}
+  </label>
+  <label>API key
+    <input name="api_key" type="password" autocomplete="new-password"
+           placeholder="{{ settings.api_key_masked or 'Paste your Immich API key' }}"
+           {% if settings.key_from_env %}disabled{% endif %}>
+    {% if settings.key_from_env %}<small>Set by the IMMICH_API_KEY environment variable ({{ settings.api_key_masked }}).</small>
+    {% elif settings.has_key %}<small>Saved key: {{ settings.api_key_masked }}. Leave blank to keep it.</small>
+    {% else %}<small>Immich → Account Settings → API Keys → New API Key. Read access to people, assets and albums is enough.</small>{% endif %}
+  </label>
+  <label class="check"><input name="insecure" type="checkbox" {% if settings.insecure %}checked{% endif %}>
+    Accept a self-signed HTTPS certificate</label>
+  <div class="row">
+    <button type="button" class="btn" id="test">Test connection</button>
+    <button type="submit" class="btn primary">Save</button>
+  </div>
+  <p id="result" class="result" hidden></p>
+</form>
+{% endblock %}
+{% block script %}<script>Pages.settings();</script>{% endblock %}

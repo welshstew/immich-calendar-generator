@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}People{% endblock %}
+{% block main %}
+<div class="head-row">
+  <h1>People <span class="muted">for {{ year }}</span></h1>
+  <a class="btn primary" href="/calendar/{{ year }}">Next: calendar options →</a>
+</div>
+{% if error %}<div class="banner error">{{ error }}</div>{% endif %}
+
+{% if missing %}
+<section class="card missing">
+  <h2>⚠ {{ missing|length }} named {{ 'person has' if missing|length == 1 else 'people have' }} no date of birth</h2>
+  <p>They can't go on the calendar until a date of birth is set in Immich. Click a name to open them in Immich, set it, then reload this page.</p>
+  <ul class="missing-list">
+  {% for p in missing %}
+    <li><a href="{{ p.immich_link }}" target="_blank" rel="noopener"><img src="{{ p.face_url }}" alt="" loading="lazy">{{ p.name }} ↗</a></li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="card groups" id="groups">
+  <h2>Groups</h2>
+  <p class="muted">Sort people into groups (someone can be in several), then tick or untick a whole group at once.</p>
+  <div class="group-list">
+    <button type="button" class="chip on" data-filter="">Everyone</button>
+    {% for g in groups %}
+    <span class="group" data-group="{{ g.id }}">
+      <button type="button" class="chip" data-filter="{{ g.id }}">{{ g.name }}</button>
+      <button type="button" class="mini" data-group-select="1" title="Tick everyone in {{ g.name }}">✓ all</button>
+      <button type="button" class="mini" data-group-select="0" title="Untick everyone in {{ g.name }}">✗ all</button>
+      <button type="button" class="mini" data-group-rename title="Rename">✎</button>
+      <button type="button" class="mini danger" data-group-delete title="Delete group">🗑</button>
+    </span>
+    {% endfor %}
+  </div>
+  <form id="new-group" class="row">
+    <input name="name" placeholder="New group, e.g. Close family" maxlength="60" required>
+    <button class="btn small">Add group</button>
+  </form>
+</section>
+
+<div class="toolbar">
+  <span id="count" class="muted"></span>
+  <button type="button" class="btn small" data-all="1">Tick all</button>
+  <button type="button" class="btn small" data-all="0">Untick all</button>
+</div>
+
+<ul class="people" id="people">
+{% for p in people %}
+  <li class="person{% if not p.selected %} off{% endif %}" data-id="{{ p.id }}" data-groups="{{ p.groups|join(' ') }}">
+    <label class="pick">
+      <input type="checkbox" {% if p.selected %}checked{% endif %}>
+      <img src="{{ p.face_url }}" alt="" loading="lazy">
+      <span class="name">{{ p.name }}</span>
+      <span class="dob">{{ p.birth_date }}</span>
+    </label>
+    {% if groups %}
+    <details class="groups-of">
+      <summary>{% set n = p.groups|length %}{{ n }} group{{ '' if n == 1 else 's' }}</summary>
+      {% for g in groups %}
+      <label class="check"><input type="checkbox" value="{{ g.id }}" {% if g.id in p.groups %}checked{% endif %}> {{ g.name }}</label>
+      {% endfor %}
+    </details>
+    {% endif %}
+  </li>
+{% else %}
+  {% if not error %}<li class="muted">Nobody with a date of birth yet.</li>{% endif %}
+{% endfor %}
+</ul>
+{% endblock %}
+{% block script %}<script>Pages.people();</script>{% endblock %}

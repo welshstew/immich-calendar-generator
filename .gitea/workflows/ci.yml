@@ -1,0 +1,58 @@
+# CI on the home Gitea (Gitea Actions / act_runner).
+# 1. Fast unit tests on the runner (PDF/image tests skip without a browser).
+# 2. Builds the image's test stage: the full suite inside the real image,
+#    including PDF + Vistaprint image rendering with its Chromium.
+# 3. Builds the runtime image for the runner's architecture.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Run tests
+        run: python -m pytest -q tests
+
+  image:
+    runs-on: ubuntu-latest
+    needs: unit-tests
+    steps:
+      - uses: actions/checkout@v4
+      - name: Full test suite inside the image
+        run: docker build --target test -t immich-family-calendar:ci-test .
+      - name: Build runtime image
+        run: docker build -t immich-family-calendar:ci .
+      - name: Smoke test
+        run: |
+          docker run --rm --entrypoint python immich-family-calendar:ci -c \
+            "import immichcal.web.app, immichcal.pdf as p; assert p.find_browser(), 'no browser'; print('ok', p.find_browser())"
+
+  # Runs the image just built on tower (the runner's Docker host), pointed at the
+  # Immich server container there. Pushes only, so a PR doesn't deploy twice.
+  deploy-tower:
+    runs-on: ubuntu-latest
+    needs: image
+    if: github.event_name == 'push'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy to tower
+        env:
+          DEPLOY_IMAGE: immich-family-calendar:ci
+          DEPLOY_PORT: "8095"  # 8080 is taken on tower
+          DEPLOY_APPDATA: /mnt/user/appdata/immich-family-calendar
+          DEPLOY_ICON: ${{ github.server_url }}/${{ github.repository }}/raw/commit/${{ github.sha }}/docs/icon.png
+          DEPLOY_SOURCE: ${{ github.server_url }}/${{ github.repository }}/src/commit/${{ github.sha }}
+          IMMICH_API_KEY: ${{ secrets.IMMICH_API_KEY }}
+        run: sh deploy/tower.sh
+      - name: Remove superseded images
+        run: docker image prune -f --filter "label=org.opencontainers.image.title=Immich Family Calendar"
