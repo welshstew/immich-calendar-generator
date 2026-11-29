@@ -2,6 +2,7 @@
 
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -50,22 +51,46 @@ def to_pdf(html_path, pdf_path, log=_stderr, timeout=300):
     return ok
 
 
-def screenshot(html_path, png_path, width, height, scale=1.0, log=_stderr, timeout=180):
-    """Render an HTML file to a PNG of width x height CSS px at the given device scale."""
+def _run(cmd, timeout):
+    """Run a browser command; on timeout kill its whole process group (Chrome helpers too)."""
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                            start_new_session=True)
+    try:
+        _out, err = proc.communicate(timeout=timeout)
+        return err, False
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            proc.kill()
+        proc.communicate()
+        return "timed out", True
+
+
+def screenshot(html_path, png_path, width, height, scale=1.0, log=_stderr, timeout=60,
+               attempts=3):
+    """Render an HTML file to a PNG of width x height CSS px at the given device scale.
+
+    Headless Chrome occasionally stalls on very large screenshots, so each attempt
+    is time-limited and retried.
+    """
     browser = find_browser()
     if not browser:
         log("  ! No Chrome/Chromium/Edge found - cannot render images.")
         return False
-    with tempfile.TemporaryDirectory() as profile:
-        mode = "--headless" if "headless-shell" in os.path.basename(browser) else "--headless=new"
-        cmd = [browser, mode, "--disable-gpu", "--no-sandbox", "--disable-dev-shm-usage",
-               f"--user-data-dir={profile}", "--hide-scrollbars",
-               f"--window-size={int(width)},{int(height)}",
-               f"--force-device-scale-factor={scale}", "--virtual-time-budget=15000",
-               f"--screenshot={os.path.abspath(png_path)}",
-               "file://" + os.path.abspath(html_path)]
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
-    ok = os.path.exists(png_path) and os.path.getsize(png_path) > 0
-    if not ok:
-        log("  ! Screenshot failed: " + (r.stderr or "")[-400:])
-    return ok
+    mode = "--headless" if "headless-shell" in os.path.basename(browser) else "--headless=new"
+    err = ""
+    for _attempt in range(attempts):
+        with tempfile.TemporaryDirectory() as profile:
+            cmd = [browser, mode, "--disable-gpu", "--no-sandbox", "--disable-dev-shm-usage",
+                   f"--user-data-dir={profile}", "--hide-scrollbars",
+                   "--run-all-compositor-stages-before-draw",
+                   f"--window-size={int(width)},{int(height)}",
+                   f"--force-device-scale-factor={scale}", "--virtual-time-budget=15000",
+                   f"--screenshot={os.path.abspath(png_path)}",
+                   "file://" + os.path.abspath(html_path)]
+            err, timed_out = _run(cmd, timeout)
+        if not timed_out and os.path.exists(png_path) and os.path.getsize(png_path) > 0:
+            return True
+    log("  ! Screenshot failed: " + (err or "")[-400:])
+    return False
