@@ -1,19 +1,19 @@
 <?xml version="1.0"?>
 <Container version="2">
   <Name>immich-family-calendar</Name>
-  <Repository>ghcr.io/OWNER/immich-family-calendar:latest</Repository>
-  <Registry>https://github.com/OWNER/immich-family-calendar/pkgs/container/immich-family-calendar</Registry>
+  <Repository>ghcr.io/welshstew/immich-family-calendar:latest</Repository>
+  <Registry>https://github.com/welshstew/immich-calendar-generator/pkgs/container/immich-family-calendar</Registry>
   <Network>bridge</Network>
   <MyIP/>
   <Shell>sh</Shell>
   <Privileged>false</Privileged>
-  <Support>https://github.com/OWNER/immich-family-calendar/issues</Support>
-  <Project>https://github.com/OWNER/immich-family-calendar</Project>
+  <Support>https://github.com/welshstew/immich-calendar-generator/issues</Support>
+  <Project>https://github.com/welshstew/immich-calendar-generator</Project>
   <Overview>Makes a printable family birthday calendar from your Immich library. Everyone in Immich People with a date of birth gets their face on their birthday, and each month's picture is a collage of photos of that month's birthday people (favourites first, group shots preferred). Months without birthdays use your favourites, and an album called "Calendar 2027 - March" hand-picks a month. In the web UI you tick who goes on the calendar (with groups), preview every month, reshuffle, swap and pin photos, then export a self-contained HTML file and an A4 PDF. Also makes A4/A3 "Double" (middle-binding) calendars, a Vistaprint upload pack, and print-ready PDFs for YouLovePrint and Doxzoo. Read-only: it never changes anything in Immich.</Overview>
   <Category>MediaApp:Photos Productivity: Tools:</Category>
   <WebUI>http://[IP]:[PORT:8080]/</WebUI>
-  <TemplateURL>https://raw.githubusercontent.com/OWNER/immich-family-calendar/main/my-immich-family-calendar.xml</TemplateURL>
-  <Icon>https://raw.githubusercontent.com/OWNER/immich-family-calendar/main/docs/icon.png</Icon>
+  <TemplateURL>https://raw.githubusercontent.com/welshstew/immich-calendar-generator/main/my-immich-family-calendar.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/welshstew/immich-calendar-generator/main/docs/icon.png</Icon>
   <ExtraParams/>
   <PostArgs/>
   <CPUset/>

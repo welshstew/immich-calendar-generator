@@ -8,3 +8,5 @@ family-calendar-*.pdf
 /output/
 .DS_Store
 .e2e/
+.env
+.env.*

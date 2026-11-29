@@ -4,7 +4,7 @@ FROM python:3.12-slim AS runtime
 ARG VERSION=dev
 LABEL org.opencontainers.image.title="Immich Family Calendar" \
       org.opencontainers.image.description="Printable family birthday calendar built from your Immich people and photos" \
-      org.opencontainers.image.source="https://github.com/OWNER/immich-family-calendar" \
+      org.opencontainers.image.source="https://github.com/welshstew/immich-calendar-generator" \
       org.opencontainers.image.version="${VERSION}"
 
 # chromium-headless-shell: PDF export (no desktop/GTK dependencies).  tzdata: TZ support.  setpriv (util-linux, already in the

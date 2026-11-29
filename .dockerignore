@@ -11,3 +11,4 @@ output
 *.html
 *.pdf
 PROJECT_BRIEF.md
+.env

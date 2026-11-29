@@ -65,7 +65,7 @@ While you're in Immich, open **People**, click each person and set their **name*
    You can do this from the Unraid terminal:
    ```sh
    wget -O /boot/config/plugins/dockerMan/templates-user/my-immich-family-calendar.xml \
-     https://raw.githubusercontent.com/OWNER/immich-family-calendar/main/my-immich-family-calendar.xml
+     https://raw.githubusercontent.com/welshstew/immich-calendar-generator/main/my-immich-family-calendar.xml
    ```
 2. **Docker → Add Container**, then pick **immich-family-calendar** from the *Template* drop-down.
 3. Check the port (default **8080**; change the host port if 8080 is taken) and the two paths.
@@ -79,10 +79,10 @@ While you're in Immich, open **People**, click each person and set their **name*
 | Field | Value |
 |---|---|
 | Name | `immich-family-calendar` |
-| Repository | `ghcr.io/OWNER/immich-family-calendar:latest` |
+| Repository | `ghcr.io/welshstew/immich-family-calendar:latest` |
 | Network Type | `bridge` (or the same custom network as Immich, see below) |
 | WebUI | `http://[IP]:[PORT:8080]/` |
-| Icon URL | `https://raw.githubusercontent.com/OWNER/immich-family-calendar/main/docs/icon.png` |
+| Icon URL | `https://raw.githubusercontent.com/welshstew/immich-calendar-generator/main/docs/icon.png` |
 
 Then **Add another Path, Port, Variable…** for each of these:
 
@@ -106,8 +106,8 @@ Then **Add another Path, Port, Variable…** for each of these:
 ## 3. Install with Docker Compose / Podman
 
 ```sh
-git clone https://github.com/OWNER/immich-family-calendar.git
-cd immich-family-calendar
+git clone https://github.com/welshstew/immich-calendar-generator.git
+cd immich-calendar-generator
 mkdir -p config output          # podman needs these to exist; Docker creates them
 docker compose up -d            # or: podman compose up -d
 ```
@@ -119,7 +119,7 @@ Run it without Compose:
 docker run -d --name immich-family-calendar -p 8080:8080 \
   -e PUID=99 -e PGID=100 -e TZ=Europe/London \
   -v "$PWD/config:/config" -v "$PWD/output:/output" \
-  ghcr.io/OWNER/immich-family-calendar:latest
+  ghcr.io/welshstew/immich-family-calendar:latest
 ```
 
 ## 4. Using the app
