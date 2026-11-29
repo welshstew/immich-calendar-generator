@@ -118,6 +118,11 @@ class Immich:
         except ImmichError:
             return self._req("GET", f"/assets/{asset_id}/thumbnail", raw=True)
 
+    def thumbnail(self, asset_id):
+        """Small (~250px) thumbnail, used by the web UI's photo picker."""
+        return self._req("GET", f"/assets/{asset_id}/thumbnail",
+                         params={"size": "thumbnail"}, raw=True)
+
     # -- albums ------------------------------------------------------------ #
     def albums(self):
         try:
