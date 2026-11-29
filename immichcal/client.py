@@ -118,6 +118,16 @@ class Immich:
         except ImmichError:
             return self._req("GET", f"/assets/{asset_id}/thumbnail", raw=True)
 
+    def fullsize(self, asset_id):
+        """Full-resolution JPEG (Immich's 'fullsize' rendition), falling back to the preview."""
+        try:
+            return self._req("GET", f"/assets/{asset_id}/thumbnail",
+                             params={"size": "fullsize"}, raw=True)
+        except (AuthError, UnreachableError):
+            raise
+        except ImmichError:
+            return self.preview(asset_id)
+
     def thumbnail(self, asset_id):
         """Small (~250px) thumbnail, used by the web UI's photo picker."""
         return self._req("GET", f"/assets/{asset_id}/thumbnail",

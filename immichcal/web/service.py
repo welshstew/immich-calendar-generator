@@ -9,19 +9,29 @@ import re
 import threading
 from collections import defaultdict
 
-from ..builder import (data_uri, fetch_faces, fetch_photos, fetch_preview,
+from ..builder import (PRINT_PX, calendar_months, data_uri, downscale, fetch_faces,
+                       fetch_photos, fetch_preview,
                        load_people, month_birthdays, photo_count, plan_month, render_calendar)
 from ..cache import ImageCache
 from ..client import Immich
 from ..dates import MONTHS, parse_birth
 from ..pdf import to_pdf
+from ..render_double import BLEED_MM, FORMATS, render_double, render_vistaprint_images
 from ..selection import find_album_for_month
 from .config import Paths, SettingsStore
 from .jobs import JobManager
 from .state import CalendarStore, GroupStore
 
 UUID_RE = re.compile(r"^[0-9a-fA-F-]{32,36}$")
-EXPORT_RE = re.compile(r"^family-calendar-\d{4}-\d{8}-\d{6}\.(html|pdf)$")
+EXPORT_RE = re.compile(
+    r"^family-calendar-(\d{4})-(?:((?:vistaprint-|youloveprint-|doxzoo-)?a[34]-double)-)?"
+    r"\d{8}-\d{6}\.(html|pdf|zip)$")
+PRINTERS = {"youloveprint": "YouLovePrint", "doxzoo": "Doxzoo"}
+
+
+def _export_sort(name):
+    """Newest first: sort on the timestamp, then the name."""
+    return (name[-19:-4] if name.endswith((".pdf", ".zip")) else name[-20:-5], name)
 
 
 class NotConfigured(ValueError):
@@ -163,6 +173,10 @@ class Service:
                 if not 1 <= n <= 12:
                     raise ValueError("Photos per month must be 1-12")
                 o["photos"] = n
+            if "format" in values:
+                if values["format"] not in ("a4", *FORMATS):
+                    raise ValueError("Format must be a4, a4-double or a3-double")
+                o["format"] = values["format"]
             for b in ("monday_first", "show_ages", "cover", "favourites_first", "include_hidden"):
                 if b in values:
                     o[b] = bool(values[b])
@@ -361,25 +375,39 @@ class Service:
                 "months": months, "job": job.to_dict() if job else None}
 
     # ------------------------------------------------------------------ rendering
-    def _render(self, st, embed):
+    def _embedded_images(self, st, people, print_px=None, job=None):
+        """Faces and photos as data URIs. print_px: use full-size photos scaled to that size."""
+        api = self._api_or_none()
+        faces = {}
+        for pid, p in people.items():
+            blob = self._cached_or_fetch("faces", ImageCache.key(pid, p.get("updated")),
+                                         api and (lambda pid=pid: api.face(pid)))
+            if blob:
+                faces[pid] = data_uri(blob)
+        photos = {}
+        for m in range(1, 13):
+            photos[m] = []
+            ids = st["months"][str(m)]["photo_ids"]
+            for i, a in enumerate(ids, 1):
+                if job:
+                    job.update(f"Preparing {MONTHS[m-1]} photos… {i}/{len(ids)}", i, len(ids))
+                if print_px:
+                    blob = self._cached_or_fetch(
+                        f"print{print_px}", ImageCache.key(a),
+                        api and (lambda a=a: downscale(api.fullsize(a), print_px)))
+                else:
+                    blob = None
+                blob = blob or self._cached_or_fetch("previews", ImageCache.key(a),
+                                                     api and (lambda a=a: api.preview(a)))
+                if blob:
+                    photos[m].append(data_uri(blob))
+        return faces, photos
+
+    def _render(self, st, embed, job=None):
         opts = self.calendars.options(st)
         people = self.calendars.people_from_snapshot(st)
         if embed:
-            api = self._api_or_none()
-            faces = {}
-            for pid, p in people.items():
-                blob = self._cached_or_fetch("faces", ImageCache.key(pid, p.get("updated")),
-                                             api and (lambda pid=pid: api.face(pid)))
-                if blob:
-                    faces[pid] = data_uri(blob)
-            photos = {}
-            for m in range(1, 13):
-                photos[m] = []
-                for a in st["months"][str(m)]["photo_ids"]:
-                    blob = self._cached_or_fetch("previews", ImageCache.key(a),
-                                                 api and (lambda a=a: api.preview(a)))
-                    if blob:
-                        photos[m].append(data_uri(blob))
+            faces, photos = self._embedded_images(st, people, PRINT_PX.get(opts.format), job)
         else:
             faces = {pid: f"/img/face/{pid}?v={p.get('updated') or ''}" for pid, p in people.items()}
             photos = {m: [f"/img/preview/{a}" for a in st["months"][str(m)]["photo_ids"]]
@@ -406,20 +434,29 @@ class Service:
         return self._render(self._generated(check_year(year)), embed=False)
 
     def page_html(self, year, page, bare=False):
-        """One page of the preview (0 = cover when the cover is on).
+        """One preview page: 0 = cover (when on), then one per month.
 
-        bare=True drops the grey background, margin and shadow so the page
-        fills its frame exactly (used for thumbnails in the web UI).
+        For the double formats a "page" is the whole month as it hangs: the photo
+        page above the days page. bare=True drops the grey background, margin and
+        shadow so the page fills its frame exactly (thumbnails in the web UI).
         """
         doc = self.preview_html(year)
-        head, *pages = doc.split("<section")
-        if not 0 <= page < len(pages):
+        head, *sections = doc.split("<section")
+        groups, keys = [], {}
+        for i, sec in enumerate(sections):
+            m = re.match(r"[^>]*data-m='(\d+)'", sec)
+            key = m.group(1) if m else f"#{i}"
+            if key not in keys:
+                keys[key] = len(groups)
+                groups.append([])
+            groups[keys[key]].append("<section" + sec.replace("</body></html>", ""))
+        if not 0 <= page < len(groups):
             raise NotFound("No such page")
-        body = "<section" + pages[page].replace("</body></html>", "")
         if bare:
             head = head.replace("</head>", "<style>html,body{background:#fff;overflow:hidden}"
-                                ".page{margin:0!important;box-shadow:none!important}</style></head>")
-        return head + body + "</body></html>"
+                                ".page{margin:0!important;box-shadow:none!important;zoom:1!important}"
+                                "</style></head>")
+        return head + "".join(groups[page]) + "</body></html>"
 
     def page_count(self, year):
         st = self._generated(check_year(year))
@@ -444,28 +481,91 @@ class Service:
         return self.cache.get(folder, key, lambda: fetch(api))
 
     # ------------------------------------------------------------------ export
-    def start_export(self, year, pdf=True):
+    def start_export(self, year, pdf=True, printer=None, fmt=None):
         year = check_year(year)
-        self._generated(year)
-        return self.jobs.submit("export", year, lambda job: self._export(job, year, pdf))
+        st = self._generated(year)
+        if printer is None:
+            return self.jobs.submit("export", year, lambda job: self._export(job, year, pdf))
+        if printer not in PRINTERS:
+            raise ValueError("Printer must be youloveprint or doxzoo")
+        fmt = fmt or st["options"].get("format")
+        if fmt not in FORMATS:
+            raise ValueError("Print services need an A4 Double or A3 Double layout")
+        return self.jobs.submit("export", year,
+                                lambda job: self._export_printer(job, year, printer, fmt))
+
+    def _export_printer(self, job, year, printer, fmt):
+        """Print-ready PDF for a UK print service: 3 mm bleed, pages in reading order."""
+        import tempfile
+        with self._lock(year):
+            st = self._generated(year)
+            opts = self.calendars.options(st)
+            people = self.calendars.people_from_snapshot(st)
+            faces, photos = self._embedded_images(st, people, PRINT_PX[fmt], job)
+            doc = render_double(year, opts.title, calendar_months(opts, people, photos), people,
+                                faces, opts.monday_first, opts.show_ages, opts.cover, fmt=fmt,
+                                font_css=self.font_css, bleed=BLEED_MM)
+            path = self._stamp(year, f"{printer}-{fmt}") + ".pdf"
+            job.update(f"Printing the {PRINTERS[printer]} PDF with Chromium…", 0, 0)
+            with tempfile.TemporaryDirectory() as work:
+                html_path = os.path.join(work, "calendar.html")
+                with open(html_path, "w", encoding="utf-8") as f:
+                    f.write(doc)
+                errors = []
+                if not to_pdf(html_path, path, log=errors.append):
+                    raise RuntimeError("PDF export failed. " + " ".join(errors).strip())
+            return {"files": [os.path.basename(path)]}
+
+    def _stamp(self, year, kind=""):
+        stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+        return os.path.join(self.paths.output,
+                            f"family-calendar-{year}{'-' + kind if kind else ''}-{stamp}")
 
     def _export(self, job, year, pdf):
         with self._lock(year):
             st = self._generated(year)
+            fmt = st["options"].get("format", "a4")
             job.update("Building the HTML file…")
-            doc = self._render(st, embed=True)
-            stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
-            base = os.path.join(self.paths.output, f"family-calendar-{year}-{stamp}")
+            doc = self._render(st, embed=True, job=job)
+            base = self._stamp(year, "" if fmt == "a4" else fmt)
             with open(base + ".html", "w", encoding="utf-8") as f:
                 f.write(doc)
             files = [os.path.basename(base + ".html")]
             if pdf:
-                job.update("Printing the PDF with Chromium…")
+                job.update("Printing the PDF with Chromium…", 0, 0)
                 errors = []
                 if not to_pdf(base + ".html", base + ".pdf", log=errors.append):
                     raise RuntimeError("PDF export failed. " + " ".join(errors).strip())
                 files.append(os.path.basename(base + ".pdf"))
             return {"files": files}
+
+    def start_vistaprint(self, year, fmt):
+        year = check_year(year)
+        if fmt not in FORMATS:
+            raise ValueError("Format must be a4-double or a3-double")
+        self._generated(year)
+        return self.jobs.submit("vistaprint", year, lambda job: self._vistaprint(job, year, fmt))
+
+    def _vistaprint(self, job, year, fmt):
+        """ZIP for Vistaprint's design studio: photo-page images, face images, instructions."""
+        from .vistaprint import build_pack
+        with self._lock(year):
+            st = self._generated(year)
+            opts = self.calendars.options(st)
+            people = self.calendars.people_from_snapshot(st)
+            faces, photos = self._embedded_images(st, people, PRINT_PX[fmt], job)
+            months = calendar_months(opts, people, photos)
+            docs = render_vistaprint_images(year, opts.title, months, people, faces, fmt,
+                                            font_css=self.font_css)
+            face_blobs = {}
+            for pid, p in people.items():
+                hit = self.cache.lookup("faces", ImageCache.key(pid, p.get("updated")))
+                if hit:
+                    face_blobs[pid] = hit[0]
+            path = self._stamp(year, f"vistaprint-{fmt}") + ".zip"
+            build_pack(path, docs, fmt, opts, people, face_blobs,
+                       progress=lambda msg, i, n: job.update(msg, i, n))
+            return {"files": [os.path.basename(path)]}
 
     def exports(self):
         try:
@@ -473,10 +573,11 @@ class Service:
         except FileNotFoundError:
             return []
         out = []
-        for n in sorted((n for n in names if EXPORT_RE.match(n)), reverse=True):
+        for n in sorted((n for n in names if EXPORT_RE.match(n)), key=_export_sort, reverse=True):
             p = os.path.join(self.paths.output, n)
-            out.append({"name": n, "year": int(n.split("-")[2]), "size": os.path.getsize(p),
-                        "url": f"/exports/{n}"})
+            m = EXPORT_RE.match(n)
+            out.append({"name": n, "year": int(m.group(1)), "kind": m.group(2) or "a4",
+                        "size": os.path.getsize(p), "url": f"/exports/{n}"})
         return out
 
     def export_path(self, name):

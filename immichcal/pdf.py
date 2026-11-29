@@ -48,3 +48,24 @@ def to_pdf(html_path, pdf_path, log=_stderr, timeout=300):
     if not ok:
         log("  ! PDF export failed: " + (r.stderr or "")[-400:])
     return ok
+
+
+def screenshot(html_path, png_path, width, height, scale=1.0, log=_stderr, timeout=180):
+    """Render an HTML file to a PNG of width x height CSS px at the given device scale."""
+    browser = find_browser()
+    if not browser:
+        log("  ! No Chrome/Chromium/Edge found - cannot render images.")
+        return False
+    with tempfile.TemporaryDirectory() as profile:
+        mode = "--headless" if "headless-shell" in os.path.basename(browser) else "--headless=new"
+        cmd = [browser, mode, "--disable-gpu", "--no-sandbox", "--disable-dev-shm-usage",
+               f"--user-data-dir={profile}", "--hide-scrollbars",
+               f"--window-size={int(width)},{int(height)}",
+               f"--force-device-scale-factor={scale}", "--virtual-time-budget=15000",
+               f"--screenshot={os.path.abspath(png_path)}",
+               "file://" + os.path.abspath(html_path)]
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    ok = os.path.exists(png_path) and os.path.getsize(png_path) > 0
+    if not ok:
+        log("  ! Screenshot failed: " + (r.stderr or "")[-400:])
+    return ok

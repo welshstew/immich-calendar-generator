@@ -13,10 +13,13 @@ from fastapi.templating import Jinja2Templates
 from .. import __version__
 from ..client import ImmichError
 from ..dates import MONTHS
+from ..render_double import FORMATS
 from .jobs import friendly_error
 from .service import NotConfigured, check_month, check_year
 
 HERE = os.path.dirname(__file__)
+FORMAT_CHOICES = {"a4": "A4 portrait (one page per month)",
+                  **{k: f"{v[0]} – Vistaprint-style" for k, v in FORMATS.items()}}
 
 
 def register_pages(app, svc):
@@ -26,6 +29,10 @@ def register_pages(app, svc):
 
     def next_year():
         return dt.date.today().year + 1
+
+    def frame(fmt):
+        """CSS px size of one preview 'page' (double formats show photo + days stacked)."""
+        return (1123, 1587) if fmt in FORMATS else (794, 1123)
 
     def page(request, name, active, year=None, **ctx):
         s = svc.settings.public()
@@ -79,7 +86,9 @@ def register_pages(app, svc):
             for m in summary["months"]:
                 pages.append({"index": m["month"] - 1 + offset, "label": m["name"],
                               "month": m["month"], "info": m})
-        return page(request, "calendar.html", "calendar", year=year, s=summary, pages=pages)
+        fw, fh = frame(summary["options"].get("format", "a4"))
+        return page(request, "calendar.html", "calendar", year=year, s=summary, pages=pages,
+                    frame_w=fw, frame_h=fh, formats=FORMAT_CHOICES)
 
     @app.get("/calendar/{year}/month/{month}", response_class=HTMLResponse,
              include_in_schema=False)
@@ -89,12 +98,14 @@ def register_pages(app, svc):
         if not summary["generated_at"]:
             return RedirectResponse(f"/calendar/{year}", status_code=303)
         offset = 1 if summary["options"].get("cover", True) else 0
+        fw, fh = frame(summary["options"].get("format", "a4"))
         return page(request, "month.html", "calendar", year=year, s=summary,
-                    m=summary["months"][month - 1], page_index=month - 1 + offset)
+                    m=summary["months"][month - 1], page_index=month - 1 + offset,
+                    frame_w=fw, frame_h=fh)
 
     @app.get("/exports", response_class=HTMLResponse, include_in_schema=False)
     def exports_page(request: Request, year: int | None = None):
         year = check_year(year or next_year())
         summary = svc.summary(year)
         return page(request, "exports.html", "exports", year=year, s=summary,
-                    exports=svc.exports())
+                    exports=svc.exports(), formats=FORMAT_CHOICES)

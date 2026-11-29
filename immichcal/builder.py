@@ -14,6 +14,7 @@ from dataclasses import asdict, dataclass
 from .cache import ImageCache
 from .dates import birthday_in, parse_birth
 from .render import render
+from .render_double import FORMATS, render_double
 from .selection import (find_album_for_month, pick_album_photos, pick_filler_photos,
                         pick_month_photos)
 
@@ -29,6 +30,7 @@ class Options:
     favourites_first: bool = True
     album_prefix: str | None = None  # None means "Calendar <year>"
     include_hidden: bool = False
+    format: str = "a4"  # "a4" (portrait, one page per month), "a4-double", "a3-double"
 
     @property
     def prefix(self):
@@ -145,6 +147,31 @@ def fetch_preview(api, asset_id, cache: ImageCache | None = None):
                 lambda: api.preview(asset_id))
 
 
+# Longest side (px) of photos embedded in print exports, per format. The
+# portrait A4 layout keeps using Immich previews, exactly like the original.
+PRINT_PX = {"a4-double": 3000, "a3-double": 4200}
+
+
+def fetch_print_photo(api, asset_id, max_px, cache: ImageCache | None = None):
+    """Full-size photo downscaled to max_px for printing (JPEG)."""
+    def fetch():
+        return downscale(api.fullsize(asset_id), max_px)
+    return _get(api, cache, f"print{max_px}", ImageCache.key(asset_id), fetch)
+
+
+def downscale(blob_and_type, max_px, quality=88):
+    import io
+
+    from PIL import Image, ImageOps
+    blob, _ctype = blob_and_type
+    img = Image.open(io.BytesIO(blob))
+    img = ImageOps.exif_transpose(img).convert("RGB")
+    img.thumbnail((max_px, max_px), Image.LANCZOS)
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", quality=quality, optimize=True, progressive=True)
+    return buf.getvalue(), "image/jpeg"
+
+
 def fetch_faces(api, people, cache=None, on_error=None, on_progress=None):
     faces = {}
     total = len(people)
@@ -185,11 +212,16 @@ def _fatal(e):
 # --------------------------------------------------------------------------- #
 # Rendering
 # --------------------------------------------------------------------------- #
+def calendar_months(opts, people, photos_by_month):
+    return {m: {"birthdays": month_birthdays(opts.year, people, m),
+                "photos": photos_by_month.get(m, [])} for m in range(1, 13)}
+
+
 def render_calendar(opts, people, faces, photos_by_month, font_css=None):
     """photos_by_month: {month: [data_uri, ...]}."""
-    months = {}
-    for m in range(1, 13):
-        months[m] = {"birthdays": month_birthdays(opts.year, people, m),
-                     "photos": photos_by_month.get(m, [])}
+    months = calendar_months(opts, people, photos_by_month)
+    if opts.format in FORMATS:
+        return render_double(opts.year, opts.title, months, people, faces, opts.monday_first,
+                             opts.show_ages, opts.cover, fmt=opts.format, font_css=font_css)
     return render(opts.year, opts.title, months, people, faces, opts.monday_first,
                   opts.show_ages, opts.cover, font_css=font_css)

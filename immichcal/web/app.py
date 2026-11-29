@@ -52,6 +52,7 @@ class OptionsIn(BaseModel):
     favourites_first: bool | None = None
     album_prefix: str | None = None
     include_hidden: bool | None = None
+    format: str | None = None
 
 
 class GenerateIn(BaseModel):
@@ -70,6 +71,12 @@ class PinIn(BaseModel):
 
 class ExportIn(BaseModel):
     pdf: bool = True
+    printer: str | None = None   # "youloveprint" | "doxzoo": print-ready PDF with bleed
+    format: str | None = None    # "a4-double" | "a3-double" (printer exports only)
+
+
+class VistaprintIn(BaseModel):
+    format: str = "a4-double"
 
 
 def default_year():
@@ -230,7 +237,13 @@ def create_app(service: Service | None = None) -> FastAPI:
     # -- export ------------------------------------------------------------ #
     @app.post("/api/calendars/{year}/export")
     def export(year: int, body: ExportIn | None = None):
-        job, started = svc.start_export(year, pdf=True if body is None else body.pdf)
+        body = body or ExportIn()
+        job, started = svc.start_export(year, pdf=body.pdf, printer=body.printer, fmt=body.format)
+        return JSONResponse(job.to_dict(), status_code=202 if started else 409)
+
+    @app.post("/api/calendars/{year}/vistaprint")
+    def vistaprint(year: int, body: VistaprintIn | None = None):
+        job, started = svc.start_vistaprint(year, (body or VistaprintIn()).format)
         return JSONResponse(job.to_dict(), status_code=202 if started else 409)
 
     @app.get("/api/exports")

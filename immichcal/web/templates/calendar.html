@@ -11,6 +11,11 @@
 <form id="options" class="card options">
   <h2>Options</h2>
   <label>Title <input name="title" value="{{ o.title }}" maxlength="120" required></label>
+  <label>Print format
+    <select name="format">
+      {% for k, label in formats.items() %}<option value="{{ k }}" {% if (o.format or 'a4') == k %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <small>The Double formats hang open with the binding in the middle: photos above, dates below (Vistaprint A4/A3 Double).</small></label>
   <label>Photos per month <input name="photos" type="number" min="1" max="12" value="{{ o.photos }}"></label>
   <label>Weeks start on
     <select name="monday_first">
@@ -58,7 +63,7 @@
   {% for p in pages %}
   <li>
     {% if p.month %}<a href="/calendar/{{ year }}/month/{{ p.month }}" class="thumb">{% else %}<span class="thumb">{% endif %}
-      <span class="frame"><iframe src="/calendars/{{ year }}/page/{{ p.index }}?bare=1" loading="lazy" tabindex="-1" title="{{ p.label }}"></iframe></span>
+      <span class="frame" data-w="{{ frame_w }}" style="aspect-ratio: {{ frame_w }} / {{ frame_h }}"><iframe style="width: {{ frame_w }}px; height: {{ frame_h }}px" src="/calendars/{{ year }}/page/{{ p.index }}?bare=1" loading="lazy" tabindex="-1" title="{{ p.label }}"></iframe></span>
       <span class="label">{{ p.label }}
         {% if p.info %}<small>{% if p.info.source == 'album' %}album{% elif p.info.source == 'people' %}{{ p.info.birthdays|length }} birthday{{ '' if p.info.birthdays|length == 1 else 's' }}{% else %}favourites{% endif %}{% set np = p.info.photos|selectattr('pinned')|list|length %}{% if np %} · 📌{{ np }}{% endif %}</small>{% endif %}
       </span>

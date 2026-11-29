@@ -9,7 +9,7 @@
   </nav>
 </div>
 <div class="layout month" data-month="{{ m.month }}">
-  <div class="big frame"><iframe id="pageframe" src="/calendars/{{ year }}/page/{{ page_index }}?bare=1" title="{{ m.name }} page"></iframe></div>
+  <div class="big frame" data-w="{{ frame_w }}" style="aspect-ratio: {{ frame_w }} / {{ frame_h }}"><iframe style="width: {{ frame_w }}px; height: {{ frame_h }}px" id="pageframe" src="/calendars/{{ year }}/page/{{ page_index }}?bare=1" title="{{ m.name }} page"></iframe></div>
   <section class="card">
     <h2>Photos</h2>
     <p class="muted">

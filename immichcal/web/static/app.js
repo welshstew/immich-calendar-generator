@@ -67,7 +67,8 @@
   /* Scale A4 page iframes (794 x 1123 CSS px) to fit their .frame box. */
   function fitFrames() {
     const ro = new ResizeObserver((entries) => {
-      for (const en of entries) en.target.style.setProperty("--s", en.contentRect.width / 794);
+      for (const en of entries)
+        en.target.style.setProperty("--s", en.contentRect.width / (parseFloat(en.target.dataset.w) || 794));
     });
     $$(".frame").forEach((f) => ro.observe(f));
   }
@@ -224,6 +225,7 @@
       favourites_first: form.favourites_first.checked,
       include_hidden: form.include_hidden.checked,
       album_prefix: form.album_prefix.value.trim(),
+      format: form.format.value,
     });
     const saveOptions = () => api("PUT", `/api/calendars/${YEAR}/options`, optionValues());
     form.addEventListener("submit", (e) => {
@@ -337,6 +339,28 @@
   /* ---------------------------------------------------------------- exports */
   Pages.exports = function () {
     const box = $("#progress");
+    $$("[data-printer]").forEach((b) =>
+      b.addEventListener("click", () =>
+        busy(b, async () => {
+          b.textContent = "Making PDF…";
+          const { data } = await api("POST", `/api/calendars/${YEAR}/export`, { printer: b.dataset.printer, format: b.dataset.format });
+          const job = await follow(data, $("#pr-progress"));
+          toast(`Saved ${job.result.files.join(" and ")}`);
+          location.reload();
+        })
+      )
+    );
+    $$("[data-vistaprint]").forEach((b) =>
+      b.addEventListener("click", () =>
+        busy(b, async () => {
+          b.textContent = "Building pack…";
+          const { data } = await api("POST", `/api/calendars/${YEAR}/vistaprint`, { format: b.dataset.vistaprint });
+          const job = await follow(data, $("#vp-progress"));
+          toast(`Saved ${job.result.files.join(" and ")}`);
+          location.reload();
+        })
+      )
+    );
     $$("[data-export]").forEach((b) =>
       b.addEventListener("click", () =>
         busy(b, async () => {

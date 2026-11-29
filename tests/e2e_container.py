@@ -115,6 +115,26 @@ def main():
             if checked != 5:
                 failures.append(f"expected 5 faces on the grid, found {checked}")
 
+            # Print-service PDF (A3 double, 3 mm bleed) and Vistaprint pack, rendered in the container.
+            job = wait_job(base, call(base, "POST", f"/api/calendars/{YEAR}/export",
+                                      {"printer": "doxzoo", "format": "a3-double"}))
+            assert job["status"] == "done", job
+            pdf = PdfReader(os.path.join(work, "output", job["result"]["files"][0]))
+            w, h = round(float(pdf.pages[0].mediabox.width)), round(float(pdf.pages[0].mediabox.height))
+            print(f"Doxzoo A3: {len(pdf.pages)} pages, {w}x{h} pt (A3 + bleed = 1208x859)")
+            if len(pdf.pages) != 26 or abs(w - 1208) > 2 or abs(h - 859) > 2:
+                failures.append("Doxzoo A3 PDF has the wrong size or page count")
+            job = wait_job(base, call(base, "POST", f"/api/calendars/{YEAR}/vistaprint",
+                                      {"format": "a4-double"}))
+            assert job["status"] == "done", job
+            import zipfile
+            with zipfile.ZipFile(os.path.join(work, "output", job["result"]["files"][0])) as z:
+                jpgs = [n for n in z.namelist() if n.endswith(".jpg")]
+                pngs = [n for n in z.namelist() if n.startswith("faces/")]
+            print(f"Vistaprint pack: {len(jpgs)} images, {len(pngs)} faces")
+            if len(jpgs) != 13 or len(pngs) != 5:
+                failures.append("Vistaprint pack is incomplete")
+
             logs = subprocess.run([a.cli, "logs", name], capture_output=True, text=True)
             if KEY in logs.stdout + logs.stderr:
                 failures.append("API key appears in the container log")

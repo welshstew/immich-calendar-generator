@@ -186,7 +186,7 @@ def make_handler(world: World):
                 a = world.by_id.get(parts[1])
                 if not a:
                     return self._send(404, {"message": "Not found"})
-                dims = (1440, 1080) if q.get("size") == "preview" else (250, 188)
+                dims = {"preview": (1440, 1080), "fullsize": (2400, 1800)}.get(q.get("size"), (250, 188))
                 return self._send(200, world.jpeg(a["_colour"], dims, a["_label"]), "image/jpeg")
             if method == "GET" and parts == ["albums"]:
                 return self._send(200, [world.public(al) for al in world.albums])
