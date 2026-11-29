@@ -5,7 +5,7 @@
 # Required env:  DEPLOY_IMAGE      image to run (built earlier in the same CI run)
 #                IMMICH_API_KEY    from the Gitea Actions secret of the same name
 # Optional env:  DEPLOY_NAME       container name        (immich-family-calendar)
-#                DEPLOY_PORT       host port for the UI  (8080)
+#                DEPLOY_PORT       host port for the UI  (8095)
 #                DEPLOY_APPDATA    host folder for /config and /output
 #                                  (/mnt/user/appdata/immich-family-calendar)
 #                IMMICH_URL        skip auto-detection and use this address
@@ -14,7 +14,7 @@
 set -eu
 
 NAME="${DEPLOY_NAME:-immich-family-calendar}"
-PORT="${DEPLOY_PORT:-8080}"
+PORT="${DEPLOY_PORT:-8095}"
 APPDATA="${DEPLOY_APPDATA:-/mnt/user/appdata/immich-family-calendar}"
 : "${DEPLOY_IMAGE:?DEPLOY_IMAGE is not set}"
 if [ -z "${IMMICH_API_KEY:-}" ]; then
@@ -57,6 +57,11 @@ fi
 
 echo "Deploying $DEPLOY_IMAGE as '$NAME' on port $PORT (appdata $APPDATA)"
 docker rm -f "$NAME" >/dev/null 2>&1 || true
+HOLDER=$(docker ps --format '{{.Names}} {{.Ports}}' | grep -E "[:.]$PORT->" | awk '{print $1}' | head -1)
+if [ -n "$HOLDER" ]; then
+  echo "Port $PORT on tower is already used by the '$HOLDER' container. Set DEPLOY_PORT in .gitea/workflows/ci.yml to a free port." >&2
+  exit 1
+fi
 # shellcheck disable=SC2086  # NET_ARGS is intentionally word-split
 docker run -d --name "$NAME" --restart unless-stopped $NET_ARGS \
   -p "$PORT:8080" \

@@ -48,7 +48,7 @@ jobs:
       - name: Deploy to tower
         env:
           DEPLOY_IMAGE: immich-family-calendar:ci
-          DEPLOY_PORT: "8080"
+          DEPLOY_PORT: "8095"  # 8080 is taken on tower
           DEPLOY_APPDATA: /mnt/user/appdata/immich-family-calendar
           DEPLOY_ICON: ${{ github.server_url }}/${{ github.repository }}/raw/commit/${{ github.sha }}/docs/icon.png
           DEPLOY_SOURCE: ${{ github.server_url }}/${{ github.repository }}/src/commit/${{ github.sha }}
