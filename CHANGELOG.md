@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.1
 
 - People page: **Hide all** hides everyone without a date of birth in one click, and **Show all again** brings them back.
 
