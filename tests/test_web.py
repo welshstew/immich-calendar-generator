@@ -396,3 +396,30 @@ def test_bundled_fonts_embedded_in_export_and_linked_in_preview(paths, mock):
     html = open(os.path.join(paths.output, res["result"]["files"][0]), encoding="utf-8").read()
     assert "data:font/woff2;base64," in html and "fonts.googleapis" not in html
     assert "/static/" not in html
+
+
+def test_dismissing_a_person_without_dob_hides_the_warnings(generated):
+    client, svc, _ = generated
+    frank = names_from(svc)["Frank Nodob"]
+    assert client.put(f"/api/people/{frank}/dismissed", json={"dismissed": True}).json() == {"dismissed": True}
+    by = {p["name"]: p for p in client.get(f"/api/people?year={YEAR}").json()["people"]}
+    assert by["Frank Nodob"]["dismissed"] and not by["Alice Smith"]["dismissed"]
+    assert client.get(f"/api/calendars/{YEAR}").json()["missing"] == []
+    assert svc.groups.load()["dismissed"] == [frank]  # global, not per year
+
+    client.put(f"/api/people/{frank}/dismissed", json={"dismissed": False})
+    assert client.get(f"/api/calendars/{YEAR}").json()["missing"] == [{"id": frank, "name": "Frank Nodob"}]
+
+
+def test_people_hidden_in_immich_never_appear(app):
+    client, svc = app
+    st = svc.calendars.load(YEAR)
+    st["options"]["include_hidden"] = True  # an option older versions offered
+    svc.calendars.save(st)
+    client.put(f"/api/calendars/{YEAR}/options", json={"include_hidden": True})
+    names_ = {p["name"] for p in client.get(f"/api/people?year={YEAR}").json()["people"]}
+    assert "Hidden Henry" not in names_
+    res, _ = run_job(client, svc, f"/api/calendars/{YEAR}/generate")
+    assert res["status"] == "done"
+    assert "Hidden Henry" not in {p["name"] for p in svc.calendars.load(YEAR)["people"].values()}
+    assert "Include people hidden" not in client.get(f"/calendar/{YEAR}").text

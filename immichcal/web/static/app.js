@@ -165,6 +165,16 @@
     };
     count();
 
+    $$("[data-dismiss]").forEach((b) =>
+      b.addEventListener("click", () =>
+        busy(b, async () => {
+          const id = b.closest("li").dataset.id;
+          await api("PUT", `/api/people/${id}/dismissed`, { dismissed: b.dataset.dismiss === "1" });
+          location.reload();
+        })
+      )
+    );
+
     list.addEventListener("change", async (e) => {
       const li = e.target.closest(".person");
       if (!li) return;
@@ -260,7 +270,6 @@
       show_ages: form.show_ages.checked,
       cover: form.cover.checked,
       favourites_first: form.favourites_first.checked,
-      include_hidden: form.include_hidden.checked,
       album_prefix: form.album_prefix.value.trim(),
       format: form.format.value,
       ai_enabled: form.ai_enabled.checked,

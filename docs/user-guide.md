@@ -17,12 +17,12 @@ Open the app (for example `http://tower:8080`) and go to **Settings**.
 
 ## 2. Choose who goes on the calendar
 
-The **People** page lists everyone you've named in Immich, with their face and date of birth.
+The **People** page lists everyone you've named in Immich, with their face and date of birth. People you've hidden in Immich are left out everywhere in the app.
 
 ![People page with faces, birthdays and groups](images/people.png)
 
 - **Tick or untick** a person to put them on the calendar or leave them off.
-- **Missing a birthday?** People with a name but no date of birth are listed at the top. Click one to open them in Immich, add the date, then reload.
+- **Missing a birthday?** People with a name but no date of birth are listed at the top. Click one to open them in Immich, add the date, then reload. If someone will never have one (a friend's partner, say), click **×** to hide them from the list and the calendar's warning. Hidden people are kept in a collapsed list at the bottom of the page, with **Show again**.
 - **Groups**: add groups such as *Close family* or *Friend group 1*. Open a person's *groups* list to add them to one or more. Then use **✓ all** / **✗ all** to tick or untick a whole group, or click a group's name to show only its members.
 
 ## 3. Set the options and generate

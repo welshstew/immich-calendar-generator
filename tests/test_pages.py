@@ -70,3 +70,12 @@ def test_static_assets(client):
     c, _ = client
     for path in ("/static/app.js", "/static/app.css", "/static/icon.svg"):
         assert c.get(path).status_code == 200
+
+
+def test_people_page_moves_hidden_people_out_of_the_warning(client, mock):  # noqa: F811
+    c, _ = client
+    frank = next(p for p in mock.world.people if p["name"] == "Frank Nodob")
+    c.put(f"/api/people/{frank['id']}/dismissed", json={"dismissed": True})
+    html = c.get(f"/people?year={YEAR}").text
+    assert "no date of birth</h2>" not in html
+    assert "1 hidden person without a date of birth" in html and 'data-dismiss="0"' in html

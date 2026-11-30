@@ -13,7 +13,11 @@ from .config import Paths, read_json, write_json
 class GroupStore:
     """Named groups of people. One person can be in several groups.
 
-    groups.json: {"groups": [{"id", "name"}], "members": {person_id: [group_id, ...]}}
+    groups.json: {"groups": [{"id", "name"}], "members": {person_id: [group_id, ...]},
+                  "dismissed": [person_id, ...]}
+
+    "dismissed" holds people without a date of birth that the user chose to hide from the
+    "no date of birth" warnings (e.g. acquaintances who will never get one).
     """
 
     def __init__(self, paths: Paths):
@@ -21,7 +25,21 @@ class GroupStore:
         self.lock = threading.RLock()
 
     def load(self):
-        return read_json(self.paths.groups, {"groups": [], "members": {}})
+        d = read_json(self.paths.groups, {"groups": [], "members": {}})
+        d.setdefault("dismissed", [])
+        return d
+
+    def dismissed(self):
+        return set(self.load()["dismissed"])
+
+    def set_dismissed(self, person_id, dismissed):
+        with self.lock:
+            d = self.load()
+            ids = set(d["dismissed"])
+            (ids.add if dismissed else ids.discard)(person_id)
+            d["dismissed"] = sorted(ids)
+            self._save(d)
+            return dismissed
 
     def _save(self, data):
         write_json(self.paths.groups, data)

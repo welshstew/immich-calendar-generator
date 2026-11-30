@@ -139,7 +139,7 @@ docker run -d --name immich-family-calendar -p 8080:8080 \
 1. **Settings.** Enter the Immich URL and API key, click **Test connection**, then **Save**. The key is stored in `/config/settings.json` (readable only by the app's user) and is only ever shown masked (`••••••••abcd`). If `IMMICH_URL` / `IMMICH_API_KEY` are set, they take priority and the fields are locked.
 2. **People.** Everyone named in Immich, with their face and date of birth. Untick anyone you want to leave off. New people you add to Immich later are ticked automatically.
    - **Groups:** create groups such as *Close family*, *Wider family*, *Friend group 1*. One person can be in several. Filter by a group, or tick/untick a whole group at once.
-   - **No date of birth:** listed at the top, with a link to fix each one in Immich.
+   - **No date of birth:** listed at the top, with a link to fix each one in Immich. Click **×** to hide anyone who will never have one; they move to a collapsed list at the bottom, with **Show again**.
 3. **Calendar.** Choose the options (title, year, photos per month, Monday- or Sunday-first weeks, ages, cover, favourites first, album prefix, print format) and click **Generate calendar**. A progress bar shows what it's doing ("Downloading March photos… 4/6").
 4. **Review & finalise.** Click **Review & finalise** (or any month in the preview) to page through the calendar exactly as it will print:
    - **Click any photo on the page** (or **↻ Next** under it) to cycle to the next photo of the same birthday person, or the next album photo or favourite. Keep clicking to go round them all.
@@ -258,7 +258,7 @@ The end-to-end script starts the mock, runs the image, generates and exports, an
 | "Immich rejected the API key" | The key is wrong, revoked or missing a permission. Make a new one (see step 1). |
 | "Could not reach Immich at …" | Check the URL from inside the container's network. `localhost` means the calendar container itself; use the Unraid IP or put both containers on one network. |
 | A month is empty | No photos of that month's birthday people were found. Check faces are tagged in Immich, or make a `Calendar <year> - <Month>` album. |
-| Someone is missing | They need a name **and** a date of birth in Immich, and must be ticked on the People page. Hidden people appear only with *Include people hidden in Immich*. |
+| Someone is missing | They need a name **and** a date of birth in Immich, and must be ticked on the People page. People hidden in Immich never appear in the app; unhide them in Immich to use them. |
 | Album month ignored | The album name must be the prefix (default `Calendar <year>`) followed by the month, e.g. `Calendar 2027 - March`, `Calendar 2027 Mar` or `Calendar 2027 - 03`. |
 | PDF looks different from the preview | Fonts and images are embedded in exports; regenerate if you changed options after exporting. |
 

@@ -44,6 +44,10 @@ class PersonGroupsIn(BaseModel):
     group_ids: list[str]
 
 
+class DismissIn(BaseModel):
+    dismissed: bool
+
+
 class OptionsIn(BaseModel):
     title: str | None = None
     photos: int | None = None
@@ -52,7 +56,6 @@ class OptionsIn(BaseModel):
     cover: bool | None = None
     favourites_first: bool | None = None
     album_prefix: str | None = None
-    include_hidden: bool | None = None
     format: str | None = None
     ai_enabled: bool | None = None
 
@@ -222,6 +225,11 @@ def create_app(service: Service | None = None) -> FastAPI:
     @app.put("/api/people/{pid}/groups")
     def person_groups(pid: str, body: PersonGroupsIn):
         return {"groups": svc.groups.set_person_groups(pid, body.group_ids)}
+
+    @app.put("/api/people/{pid}/dismissed")
+    def person_dismissed(pid: str, body: DismissIn):
+        """Hide (or show again) a person without a date of birth in the warnings."""
+        return {"dismissed": svc.groups.set_dismissed(pid, body.dismissed)}
 
     # -- calendar ---------------------------------------------------------- #
     @app.get("/api/calendars/{year}")
