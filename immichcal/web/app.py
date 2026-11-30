@@ -48,6 +48,11 @@ class DismissIn(BaseModel):
     dismissed: bool
 
 
+class DismissManyIn(BaseModel):
+    ids: list[str]
+    dismissed: bool
+
+
 class OptionsIn(BaseModel):
     title: str | None = None
     photos: int | None = None
@@ -230,6 +235,11 @@ def create_app(service: Service | None = None) -> FastAPI:
     def person_dismissed(pid: str, body: DismissIn):
         """Hide (or show again) a person without a date of birth in the warnings."""
         return {"dismissed": svc.groups.set_dismissed(pid, body.dismissed)}
+
+    @app.put("/api/people/dismissed")
+    def people_dismissed(body: DismissManyIn):
+        """Hide (or show again) several people without a date of birth at once."""
+        return {"dismissed": svc.groups.set_dismissed_many(body.ids, body.dismissed)}
 
     # -- calendar ---------------------------------------------------------- #
     @app.get("/api/calendars/{year}")

@@ -33,10 +33,13 @@ class GroupStore:
         return set(self.load()["dismissed"])
 
     def set_dismissed(self, person_id, dismissed):
+        return self.set_dismissed_many([person_id], dismissed)
+
+    def set_dismissed_many(self, person_ids, dismissed):
         with self.lock:
             d = self.load()
             ids = set(d["dismissed"])
-            (ids.add if dismissed else ids.discard)(person_id)
+            (ids.update if dismissed else ids.difference_update)(person_ids)
             d["dismissed"] = sorted(ids)
             self._save(d)
             return dismissed

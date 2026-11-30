@@ -300,6 +300,7 @@ dialog.adjust { width: auto; max-width: 94vw; }
 .missing-list li { display: flex; align-items: center; gap: 4px; }
 .missing-list .mini { border-radius: 999px; }
 .dismissed { margin-top: 24px; }
+.missing .bulk, .dismissed .bulk { margin: 14px 0 0; }
 .dismissed summary { cursor: pointer; color: var(--muted); font-weight: 600; }
 .dismissed[open] summary { margin-bottom: 12px; }
 .dismissed .missing-list a { border-color: var(--line); }
