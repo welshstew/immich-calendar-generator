@@ -83,7 +83,8 @@ def load_people(api, include_hidden=False, only=None, exclude=()):
 def month_birthdays(year, people, month):
     """Sorted [(date, person)] of birthdays falling in that month."""
     return sorted(((birthday_in(year, p["born"]), p) for p in people.values()
-                   if birthday_in(year, p["born"]).month == month), key=lambda x: x[0])
+                   if birthday_in(year, p["born"]).month == month),
+                  key=lambda x: (x[0], x[1]["name"].casefold(), x[1]["id"]))  # same day: by name
 
 
 def photo_count(opts, celebrants):
