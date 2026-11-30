@@ -1,0 +1,14 @@
+# Changelog
+
+## 1.0.0
+
+First release: a web app and container that make a printable family birthday calendar from your Immich library.
+
+- **People and birthdays from Immich**: everyone with a name and date of birth, their face on their birthday; people without a birthday are flagged with a link to fix them in Immich. 29 February birthdays show on 28 February in non-leap years.
+- **Groups**: sort people into groups (someone can be in several) and tick or untick a whole group.
+- **Photo choice**: each month is a collage of that month's birthday people (group shots first, favourites first); months without birthdays use favourites; an album such as `Calendar 2027 - March` hand-picks a month (works with Immich v3, where album details no longer include their photos).
+- **Review in the browser**: click a photo to cycle to the next one of the same person, pin, swap from a list, or move and zoom onto a face; approve each month, then finalise. Exports unlock only after finalising.
+- **Exports**: A4 portrait HTML + PDF; A4/A3 Double middle-binding calendars; a Vistaprint upload pack (300 DPI images, face stickers, instructions); print-ready PDFs with bleed for YouLovePrint and Doxzoo.
+- **Container**: `ghcr.io/welshstew/immich-family-calendar` for amd64 and arm64, read-only Immich access, PUID/PGID/TZ, non-root, healthcheck, bundled fonts, Unraid template.
+- **Command-line tool**: the original `immich_calendar.py` still works with no dependencies.
+- **Docs**: install guide and illustrated user guide at https://welshstew.github.io/immich-calendar-generator/ (screenshots use a fictional, AI-generated test family).

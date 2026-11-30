@@ -11,3 +11,4 @@ family-calendar-*.pdf
 .env
 .env.*
 demo/immich/.secrets.json
+_site_src/
