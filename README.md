@@ -64,6 +64,10 @@ While you're in Immich, open **People**, click each person and set their **name*
 
 ## 2. Install on Unraid
 
+### Community Applications
+
+Once the app is listed in Community Applications, search the **Apps** tab for **Immich Family Calendar**, click **Install**, fill in the fields below and **Apply**. Until then, use option A or B.
+
 ### Option A: from the template
 
 1. Download [`my-immich-family-calendar.xml`](my-immich-family-calendar.xml) to your flash drive at
@@ -255,3 +259,7 @@ The end-to-end script starts the mock, runs the image, generates and exports, an
 | Someone is missing | They need a name **and** a date of birth in Immich, and must be ticked on the People page. Hidden people appear only with *Include people hidden in Immich*. |
 | Album month ignored | The album name must be the prefix (default `Calendar <year>`) followed by the month, e.g. `Calendar 2027 - March`, `Calendar 2027 Mar` or `Calendar 2027 - 03`. |
 | PDF looks different from the preview | Fonts and images are embedded in exports; regenerate if you changed options after exporting. |
+
+## License
+
+[MIT](LICENSE). The test family's photos in `tests/assets/family` are AI-generated and show no real people.
