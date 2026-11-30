@@ -5,6 +5,7 @@ name: Docs
 on:
   push:
     branches: [main]
+    tags: ["v*.*.*"]  # every release republishes the docs
     paths: ["docs/**", "README.md", "tools/docs/build_site.py", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
