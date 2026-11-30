@@ -56,7 +56,6 @@ class OptionsIn(BaseModel):
     cover: bool | None = None
     favourites_first: bool | None = None
     album_prefix: str | None = None
-    include_hidden: bool | None = None
     format: str | None = None
     ai_enabled: bool | None = None
 

@@ -131,7 +131,7 @@ class Service(AIMixin):
         excluded = set(st["excluded"])
         dismissed = set(groups["dismissed"])
         out = []
-        for p in api.people(with_hidden=opts.include_hidden):
+        for p in api.people():  # people hidden in Immich never appear in the web app
             name = (p.get("name") or "").strip()
             if not name:
                 continue
@@ -141,7 +141,6 @@ class Service(AIMixin):
                 "birth_date": born.isoformat() if born else None,
                 "missing_dob": born is None,
                 "dismissed": born is None and p["id"] in dismissed,
-                "hidden": bool(p.get("isHidden")),
                 "groups": groups["members"].get(p["id"], []),
                 "selected": born is not None and p["id"] not in excluded,
                 "immich_link": f"{api.web_base}/people/{p['id']}",
@@ -185,8 +184,7 @@ class Service(AIMixin):
                 if values["format"] not in ("a4", *FORMATS):
                     raise ValueError("Format must be a4, a4-double or a3-double")
                 o["format"] = values["format"]
-            for b in ("monday_first", "show_ages", "cover", "favourites_first", "include_hidden",
-                      "ai_enabled"):
+            for b in ("monday_first", "show_ages", "cover", "favourites_first", "ai_enabled"):
                 if b in values:
                     o[b] = bool(values[b])
             if "album_prefix" in values:
@@ -226,7 +224,7 @@ class Service(AIMixin):
             st = self.calendars.load(year)
             opts = self.calendars.options(st)
             job.update("Loading people from Immich…")
-            people, missing = load_people(api, opts.include_hidden)
+            people, missing = load_people(api)
             excluded = set(st["excluded"])
             people = {k: v for k, v in people.items() if k not in excluded}
             if not people:

@@ -270,7 +270,6 @@
       show_ages: form.show_ages.checked,
       cover: form.cover.checked,
       favourites_first: form.favourites_first.checked,
-      include_hidden: form.include_hidden.checked,
       album_prefix: form.album_prefix.value.trim(),
       format: form.format.value,
       ai_enabled: form.ai_enabled.checked,

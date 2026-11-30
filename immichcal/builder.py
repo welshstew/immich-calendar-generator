@@ -29,7 +29,7 @@ class Options:
     cover: bool = True
     favourites_first: bool = True
     album_prefix: str | None = None  # None means "Calendar <year>"
-    include_hidden: bool = False
+    include_hidden: bool = False  # CLI only (--include-hidden); the web app never includes them
     format: str = "a4"  # "a4" (portrait, one page per month), "a4-double", "a3-double"
 
     @property

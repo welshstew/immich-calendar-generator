@@ -3,6 +3,7 @@
 ## Unreleased
 
 - People page: hide people who have no date of birth and never will, so they stop appearing in the warnings. Hidden people stay in a collapsed list with **Show again**.
+- People hidden in Immich no longer appear anywhere in the app. The *Include people hidden in Immich* calendar option is gone (the CLI keeps `--include-hidden`).
 
 ## 1.1.0
 

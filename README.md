@@ -258,7 +258,7 @@ The end-to-end script starts the mock, runs the image, generates and exports, an
 | "Immich rejected the API key" | The key is wrong, revoked or missing a permission. Make a new one (see step 1). |
 | "Could not reach Immich at …" | Check the URL from inside the container's network. `localhost` means the calendar container itself; use the Unraid IP or put both containers on one network. |
 | A month is empty | No photos of that month's birthday people were found. Check faces are tagged in Immich, or make a `Calendar <year> - <Month>` album. |
-| Someone is missing | They need a name **and** a date of birth in Immich, and must be ticked on the People page. Hidden people appear only with *Include people hidden in Immich*. |
+| Someone is missing | They need a name **and** a date of birth in Immich, and must be ticked on the People page. People hidden in Immich never appear in the app; unhide them in Immich to use them. |
 | Album month ignored | The album name must be the prefix (default `Calendar <year>`) followed by the month, e.g. `Calendar 2027 - March`, `Calendar 2027 Mar` or `Calendar 2027 - 03`. |
 | PDF looks different from the preview | Fonts and images are embedded in exports; regenerate if you changed options after exporting. |
 

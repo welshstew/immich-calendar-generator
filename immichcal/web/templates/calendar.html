@@ -93,7 +93,6 @@
   <label class="check"><input type="checkbox" name="show_ages" {% if o.show_ages %}checked{% endif %}> Show ages ("turns 40")</label>
   <label class="check"><input type="checkbox" name="cover" {% if o.cover %}checked{% endif %}> Cover page</label>
   <label class="check"><input type="checkbox" name="favourites_first" {% if o.favourites_first %}checked{% endif %}> Prefer favourite photos</label>
-  <label class="check"><input type="checkbox" name="include_hidden" {% if o.include_hidden %}checked{% endif %}> Include people hidden in Immich</label>
   <label class="check"><input type="checkbox" name="ai_enabled" {% if o.ai_enabled %}checked{% endif %}> Use AI enhancements
     {% if s.generated_at %}<a href="/calendar/{{ year }}/ai">{{ icon("sparkle") }} open</a>{% endif %}</label>
   <label>Album prefix

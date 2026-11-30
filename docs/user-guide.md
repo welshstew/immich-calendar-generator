@@ -17,7 +17,7 @@ Open the app (for example `http://tower:8080`) and go to **Settings**.
 
 ## 2. Choose who goes on the calendar
 
-The **People** page lists everyone you've named in Immich, with their face and date of birth.
+The **People** page lists everyone you've named in Immich, with their face and date of birth. People you've hidden in Immich are left out everywhere in the app.
 
 ![People page with faces, birthdays and groups](images/people.png)
 

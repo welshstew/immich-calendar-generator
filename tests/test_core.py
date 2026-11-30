@@ -215,3 +215,16 @@ def test_cli_wrong_key_message(mock, tmp_path):
     assert r.returncode == 1
     assert "Error: Immich rejected the API key (HTTP 401)" in r.stderr
     assert "nope" not in r.stderr
+
+
+def test_hidden_people_dropped_even_if_immich_ignores_withHidden(api, monkeypatch):
+    real = api._req
+
+    def ignores_filter(method, path, params=None, **kw):
+        if params and "withHidden" in params:
+            params = {**params, "withHidden": "true"}
+        return real(method, path, params=params, **kw)
+
+    monkeypatch.setattr(api, "_req", ignores_filter)
+    assert "Hidden Henry" not in {p["name"] for p in api.people()}
+    assert "Hidden Henry" in {p["name"] for p in api.people(with_hidden=True)}

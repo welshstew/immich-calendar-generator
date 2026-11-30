@@ -409,3 +409,17 @@ def test_dismissing_a_person_without_dob_hides_the_warnings(generated):
 
     client.put(f"/api/people/{frank}/dismissed", json={"dismissed": False})
     assert client.get(f"/api/calendars/{YEAR}").json()["missing"] == [{"id": frank, "name": "Frank Nodob"}]
+
+
+def test_people_hidden_in_immich_never_appear(app):
+    client, svc = app
+    st = svc.calendars.load(YEAR)
+    st["options"]["include_hidden"] = True  # an option older versions offered
+    svc.calendars.save(st)
+    client.put(f"/api/calendars/{YEAR}/options", json={"include_hidden": True})
+    names_ = {p["name"] for p in client.get(f"/api/people?year={YEAR}").json()["people"]}
+    assert "Hidden Henry" not in names_
+    res, _ = run_job(client, svc, f"/api/calendars/{YEAR}/generate")
+    assert res["status"] == "done"
+    assert "Hidden Henry" not in {p["name"] for p in svc.calendars.load(YEAR)["people"].values()}
+    assert "Include people hidden" not in client.get(f"/calendar/{YEAR}").text

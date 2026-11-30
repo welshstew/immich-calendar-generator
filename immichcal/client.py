@@ -80,11 +80,12 @@ class Immich:
 
     # -- people ------------------------------------------------------------ #
     def people(self, with_hidden=False):
+        """Named and unnamed people. People hidden in Immich are left out unless with_hidden."""
         out, page = [], 1
         while True:
             res = self._req("GET", "/people", params={
                 "page": page, "size": 500, "withHidden": str(with_hidden).lower()})
-            out += res.get("people", [])
+            out += [p for p in res.get("people", []) if with_hidden or not p.get("isHidden")]
             if not res.get("hasNextPage"):
                 break
             page += 1
