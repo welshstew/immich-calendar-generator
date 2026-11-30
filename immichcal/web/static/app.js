@@ -330,7 +330,7 @@
       approveBtn.classList.toggle("primary", !on);
       const next = approveBtn.dataset.next;
       approveBtn.textContent = on ? "✓ Approved (undo)"
-        : `✓ Looks good${next ? " → " + MONTH_NAMES[next - 1] : ""}`;
+        : `✓ ${next ? "Approve and go to " + MONTH_NAMES[next - 1] : "Approve " + MONTH_NAMES[M - 1]}`;
       const chip = $(`[data-chip="${M}"]`);
       if (chip) {
         chip.classList.toggle("ok", on);

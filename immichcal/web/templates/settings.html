@@ -26,10 +26,10 @@
   <p id="result" class="result" hidden></p>
 </form>
 
-<h2 class="section-title">AI image providers <span class="muted">· optional</span></h2>
+<h2 class="section-title">AI image providers <span class="muted">(optional)</span></h2>
 <p class="muted narrow">Switch on one or more services to let calendars use AI to change chosen photos
   (add themed characters, restyle a scene). Cloud services are paid per image and receive the photos you send them;
-  a local server keeps photos at home. <a href="/help/ai">Which provider for what, and what they allow →</a></p>
+  a local server keeps photos at home. <a href="/help/ai">Which provider for what, and what they allow</a></p>
 <div class="providers">
   {% for name, meta in catalogue.items() %}{% set p = ai[name] %}
   <form class="card provider" data-provider="{{ name }}" autocomplete="off">

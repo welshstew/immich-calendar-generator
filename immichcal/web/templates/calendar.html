@@ -1,17 +1,19 @@
 {% extends "base.html" %}
+{% from "_colourbar.html" import colourbar %}
 {% block title %}Calendar {{ year }}{% endblock %}
 {% block main %}
 {% set o = s.options %}
-<div class="head-row">
-  <h1>Calendar {{ year }}</h1>
-  {% if s.generated_at %}
+<h1>Calendar <span class="muted">{{ year }}</span></h1>
+{% if s.generated_at %}
+<section class="review-bar">
+  {{ colourbar(s, year) }}
   <div class="final-status">
     <span class="muted">{{ s.approved_count }} of 12 months approved</span>
-    {% if s.finalized_at %}<span class="badge ok">✓ Finalised</span><a class="btn primary" href="/exports?year={{ year }}">Export →</a>
-    {% else %}<a class="btn primary" href="/calendar/{{ year }}/month/{{ ((range(1, 13)|reject('in', s.approved)|list) or [1])[0] }}">Review &amp; finalise →</a>{% endif %}
+    {% if s.finalized_at %}<span class="badge ok">✓ Finalised</span><a class="btn primary" href="/exports?year={{ year }}">Export</a>
+    {% else %}<a class="btn primary" href="/calendar/{{ year }}/month/{{ ((range(1, 13)|reject('in', s.approved)|list) or [1])[0] }}">Review &amp; finalise</a>{% endif %}
   </div>
-  {% endif %}
-</div>
+</section>
+{% endif %}
 
 <div class="layout">
 <form id="options" class="card options">
@@ -60,13 +62,14 @@
   </div>
   {% if s.missing %}
   <p class="warn-text">⚠ {{ s.missing|length }} named {{ 'person has' if s.missing|length == 1 else 'people have' }} no date of birth and {{ 'was' if s.missing|length == 1 else 'were' }} left out:
-    {{ s.missing|map(attribute='name')|join(', ') }}. <a href="/people?year={{ year }}">Fix →</a></p>
+    {{ s.missing|map(attribute='name')|join(', ') }}. <a href="/people?year={{ year }}">Add dates of birth</a></p>
   {% endif %}
 </section>
 </div>
 
 {% if pages %}
-<h2>Preview <span class="muted">· click a month to review it: click photos to cycle them, then approve</span></h2>
+<h2 class="section-title">Preview</h2>
+<p class="muted">Click a month to review it: click photos to cycle them, then approve.</p>
 <ul class="thumbs">
   {% for p in pages %}
   <li>

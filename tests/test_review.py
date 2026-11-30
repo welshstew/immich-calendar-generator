@@ -118,7 +118,7 @@ def test_review_page(generated):  # noqa: F811
     html = c.get(f"/calendar/{YEAR}/month/3").text
     assert "Click any photo on the page to cycle" in html and html.count("data-cycle") == 6
     assert "0 of 12 months approved" in html and 'id="finalize" disabled' in html
-    assert "✓ Looks good → April" in html
+    assert "Approve and go to April" in html
     cal = c.get(f"/calendar/{YEAR}").text
     assert "Review &amp; finalise" in cal
     finalize(c)

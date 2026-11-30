@@ -5,9 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Family Calendar{% endblock %} · Immich Family Calendar</title>
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/fonts/fonts.css">
   <link rel="stylesheet" href="/static/app.css?v={{ version }}">
 </head>
-<body data-year="{{ year }}">
+{%- set accent_month = accent_month | default(this_month()) %}
+<body data-year="{{ year }}" style="--m: {{ ACCENTS[accent_month - 1] }}">
 <header class="top">
   <a class="brand" href="/"><img src="/static/icon.svg" alt="">Family Calendar</a>
   <nav>

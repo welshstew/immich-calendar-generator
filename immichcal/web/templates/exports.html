@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Export {{ year }}{% endblock %}
 {% block main %}
-<h1>Export {{ year }}</h1>
+<h1>Export <span class="muted">{{ year }}</span></h1>
 {% if s.generated_at and not s.finalized_at %}
 <section class="card narrow lock">
   <h2>🔒 Finalise the preview first</h2>
   <p>Check each month in the preview (click photos to cycle them), approve it, then finalise.
      Export options appear here once the calendar is finalised.</p>
   <p><b>{{ s.approved_count }} of 12</b> months approved.</p>
-  <a class="btn primary" href="/calendar/{{ year }}/month/{{ ((range(1, 13)|reject('in', s.approved)|list) or [1])[0] }}">Review &amp; finalise →</a>
+  <a class="btn primary" href="/calendar/{{ year }}/month/{{ ((range(1, 13)|reject('in', s.approved)|list) or [1])[0] }}">Review &amp; finalise</a>
 </section>
 {% endif %}
 {% if s.finalized_at %}
