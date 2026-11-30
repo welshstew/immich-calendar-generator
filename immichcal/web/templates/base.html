@@ -10,6 +10,7 @@
 </head>
 {%- set accent_month = accent_month | default(this_month()) %}
 <body data-year="{{ year }}" style="--m: {{ ACCENTS[accent_month - 1] }}">
+{% from "_icons.html" import sprite %}{{ sprite() }}
 <header class="top">
   <a class="brand" href="/"><img src="/static/icon.svg" alt="">Family Calendar</a>
   <nav>

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% from "_colourbar.html" import colourbar %}
 {% block title %}Review {{ m.name }} {{ year }}{% endblock %}
 {% block main %}
@@ -7,7 +8,7 @@
   <div class="final-status">
     <span id="approved-count" class="muted">{{ s.approved_count }} of 12 months approved</span>
     {% if s.finalized_at %}
-      <span class="badge ok">✓ Finalised</span>
+      <span class="badge ok">{{ icon("check") }} Finalised</span>
       <a class="btn primary" href="/exports?year={{ year }}">Export</a>
     {% else %}
       <button class="btn primary" id="finalize" {% if s.approved_count < 12 %}disabled{% endif %}
@@ -30,36 +31,36 @@
     <div class="head-row">
       <h1 class="mtitle">{{ m.name }} <span class="yr">{{ year }}</span></h1>
       <nav class="monthnav">
-        {% if m.month > 1 %}<a class="btn small" id="prev" href="/calendar/{{ year }}/month/{{ m.month - 1 }}">←</a>{% endif %}
-        {% if m.month < 12 %}<a class="btn small" id="next" href="/calendar/{{ year }}/month/{{ m.month + 1 }}">→</a>{% endif %}
+        {% if m.month > 1 %}<a class="btn small icon-btn" id="prev" href="/calendar/{{ year }}/month/{{ m.month - 1 }}" aria-label="Previous month">{{ icon("prev") }}</a>{% endif %}
+        {% if m.month < 12 %}<a class="btn small icon-btn" id="next" href="/calendar/{{ year }}/month/{{ m.month + 1 }}" aria-label="Next month">{{ icon("next") }}</a>{% endif %}
       </nav>
     </div>
     <p class="muted">
       {% if m.source == 'album' %}From the Immich album "{{ m.album }}".
       {% elif m.source == 'people' %}Photos of {{ m.birthdays|map(attribute='name')|join(', ') }}.
       {% else %}No birthdays this month, so these are favourites.{% endif %}
-      Photos you cycle, swap or pin (📌) stay put when you reshuffle.
+      Photos you cycle, swap or pin {{ icon("pin", "(pin)") }} stay put when you reshuffle.
     </p>
 
     <div class="row approve-row">
       <button class="btn {{ '' if m.approved else 'primary' }}" id="approve" data-approved="{{ 1 if m.approved else 0 }}"
               data-next="{{ m.month + 1 if m.month < 12 else '' }}">
-        {% if m.approved %}✓ Approved (undo){% else %}✓ {% if m.month < 12 %}Approve and go to {{ MONTHS[m.month] }}{% else %}Approve December{% endif %}{% endif %}
+        {{ icon("check") }} {% if m.approved %}Approved (undo){% else %}{% if m.month < 12 %}Approve and go to {{ MONTHS[m.month] }}{% else %}Approve December{% endif %}{% endif %}
       </button>
-      <button class="btn" id="reshuffle">🔀 Reshuffle all</button>
-      {% if s.options.ai_enabled %}<a class="btn" href="/calendar/{{ year }}/ai">✨ AI</a>{% endif %}
+      <button class="btn" id="reshuffle">{{ icon("shuffle") }} Reshuffle all</button>
+      {% if s.options.ai_enabled %}<a class="btn" href="/calendar/{{ year }}/ai">{{ icon("sparkle") }} AI</a>{% endif %}
     </div>
 
     <ol class="strip" id="strip">
       {% for p in m.photos %}
       <li class="{% if p.pinned %}pinned{% endif %}{% if p.crop %} framed{% endif %}" data-id="{{ p.id }}" data-index="{{ p.index }}" data-crop='{{ p.crop|tojson }}'>
-        <img src="{{ p.thumb_url }}" alt="Photo {{ loop.index }}" loading="lazy">
-        <span class="n">{{ loop.index }}{% if p.ai %} ✨{% endif %}</span>
+        <div class="ph"><img src="{{ p.thumb_url }}" alt="Photo {{ loop.index }}" loading="lazy">
+        <span class="n">{{ loop.index }}{% if p.ai %}{{ icon("sparkle", "AI version") }}{% endif %}</span></div>
         <div class="acts">
-          <button type="button" class="mini" data-cycle title="Next photo of the same person">↻ Next</button>
-          <button type="button" class="mini pin{{ ' on' if p.pinned }}" data-pin title="{{ 'Unpin' if p.pinned else 'Pin: keep through reshuffles' }}">📌</button>
-          <button type="button" class="mini" data-swap title="Choose from a list">⇄</button>
-          <button type="button" class="mini" data-adjust title="Move and zoom this photo">✥</button>
+          <button type="button" class="mini" data-cycle title="Next photo of the same person">{{ icon("cycle") }} Next</button>
+          <button type="button" class="mini pin{{ ' on' if p.pinned }}" data-pin title="{{ 'Unpin' if p.pinned else 'Pin: keep through reshuffles' }}" aria-label="{{ 'Unpin' if p.pinned else 'Pin' }}">{{ icon("pin") }}</button>
+          <button type="button" class="mini" data-swap title="Choose from a list" aria-label="Choose from a list">{{ icon("swap") }}</button>
+          <button type="button" class="mini" data-adjust title="Move and zoom this photo" aria-label="Move and zoom">{{ icon("move") }}</button>
         </div>
       </li>
       {% else %}<li class="muted">No photos found for this month.</li>

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}AI guide{% endblock %}
 {% block main %}
 <h1>AI enhancements <span class="muted">guide</span></h1>
@@ -15,7 +16,7 @@
 <h2>Setting it up</h2>
 <ol class="narrow">
   <li><b>Settings → AI image providers:</b> switch on a provider and paste its API key (or, for a local server, its address). Click <b>Test</b>.</li>
-  <li><b>Calendar → options:</b> tick <b>Use AI enhancements</b>, then open <b>✨ AI</b>.</li>
+  <li><b>Calendar → options:</b> tick <b>Use AI enhancements</b>, then open <b>{{ icon("sparkle") }} AI</b>.</li>
   <li><b>Pick photos</b> from the calendar and <b>create a set</b>: give it a name, a provider and a prompt describing the change (or start from an idea such as <i>Space adventure</i>).</li>
   <li><b>Generate.</b> Each photo gets one to three new versions. Cloud services are asked first: you'll see how many photos go where and roughly what it costs.</li>
   <li><b>Choose</b> a version for each photo, or keep the original. Your choice is used in the preview and every export. Changing it un-approves that month, so check it again before finalising.</li>

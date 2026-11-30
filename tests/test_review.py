@@ -123,5 +123,5 @@ def test_review_page(generated):  # noqa: F811
     assert "Review &amp; finalise" in cal
     finalize(c)
     html = c.get(f"/calendar/{YEAR}/month/3").text
-    assert "✓ Finalised" in html and "Approved (undo)" in html
+    assert "</svg> Finalised" in html and "Approved (undo)" in html
     assert c.get(f"/calendar/{YEAR}").text.count('class="ok-tick"') == 12
