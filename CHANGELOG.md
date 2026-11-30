@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **AI enhancements (optional):** set up Google Gemini, OpenAI, Black Forest Labs FLUX Kontext or a local OpenAI-compatible image server (e.g. stable-diffusion.cpp on your own GPU) in Settings. Pick calendar photos, group them into sets with a prompt (built-in "inspired-by" ideas included), generate 1–3 versions each, and choose a version or keep the original. Chosen versions are used in previews and every export. Includes a guide to providers, costs and what they allow.
+
 ## 1.0.0
 
 First release: a web app and container that make a printable family birthday calendar from your Immich library.

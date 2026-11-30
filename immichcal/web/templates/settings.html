@@ -25,5 +25,42 @@
   </div>
   <p id="result" class="result" hidden></p>
 </form>
+
+<h2 class="section-title">AI image providers <span class="muted">· optional</span></h2>
+<p class="muted narrow">Switch on one or more services to let calendars use AI to change chosen photos
+  (add themed characters, restyle a scene). Cloud services are paid per image and receive the photos you send them;
+  a local server keeps photos at home. <a href="/help/ai">Which provider for what, and what they allow →</a></p>
+<div class="providers">
+  {% for name, meta in catalogue.items() %}{% set p = ai[name] %}
+  <form class="card provider" data-provider="{{ name }}" autocomplete="off">
+    <div class="prov-head">
+      <h3>{{ meta.label }}</h3>
+      <span class="badge {{ 'ok' if p.ready else '' }}">{{ 'Ready' if p.ready else ('On' if p.enabled else 'Off') }}</span>
+    </div>
+    <p class="muted small">{{ 'Runs on your own server' if meta.where == 'local' else 'Cloud service' }}
+      · {{ 'free per image' if meta.price == 0 else 'about $%.2f an image' % meta.price }}</p>
+    <label class="check"><input type="checkbox" name="enabled" {% if p.enabled %}checked{% endif %}> Use this provider</label>
+    {% if meta.where == 'local' %}
+    <label>Base URL <input name="base_url" type="url" value="{{ p.base_url }}" placeholder="http://tower:7860">
+      <small>{{ meta.key_help }}</small></label>
+    <label>API key <span class="muted">(if your server needs one)</span>
+      <input name="api_key" type="password" autocomplete="new-password" placeholder="{{ p.api_key_masked or 'none' }}"></label>
+    {% else %}
+    <label>API key
+      <input name="api_key" type="password" autocomplete="new-password" placeholder="{{ p.api_key_masked or 'Paste your API key' }}"
+             {% if p.key_from_env %}disabled{% endif %}>
+      <small>{% if p.key_from_env %}Set by the {{ meta.key_env }} environment variable ({{ p.api_key_masked }}).
+             {% else %}{{ meta.key_help }}{% if p.has_key %} Leave blank to keep the saved key.{% endif %}{% endif %}</small></label>
+    {% endif %}
+    <label>Model <input name="model" value="{{ p.model }}" placeholder="{{ meta.default_model or 'server default' }}" list="models-{{ name }}">
+      <datalist id="models-{{ name }}">{% for m in meta.models %}<option value="{{ m }}">{% endfor %}</datalist></label>
+    <div class="row">
+      <button type="button" class="btn small" data-test>Test</button>
+      <button type="submit" class="btn small primary">Save</button>
+    </div>
+    <p class="result" hidden></p>
+  </form>
+  {% endfor %}
+</div>
 {% endblock %}
 {% block script %}<script>Pages.settings();</script>{% endblock %}

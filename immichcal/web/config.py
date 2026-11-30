@@ -97,6 +97,52 @@ class SettingsStore:
         e["has_key"] = bool(key)
         return e
 
+    # -- AI image providers ---------------------------------------------- #
+    def ai_config(self, name):
+        """Effective config for one AI provider (env var key wins over the saved one)."""
+        from ..ai.providers import CATALOGUE
+        meta = CATALOGUE[name]
+        saved = (self._saved().get("ai") or {}).get(name, {})
+        env_key = self.env.get(meta["key_env"]) if meta["key_env"] else None
+        return {"enabled": bool(saved.get("enabled", False) or env_key),
+                "api_key": env_key or saved.get("api_key", ""),
+                "model": saved.get("model", ""), "base_url": saved.get("base_url", ""),
+                "key_from_env": bool(env_key)}
+
+    def ai_public(self):
+        from ..ai.providers import CATALOGUE
+        out = {}
+        for name, meta in CATALOGUE.items():
+            c = self.ai_config(name)
+            ready = c["enabled"] and (bool(c["api_key"]) or meta["where"] == "local") and \
+                (meta["where"] != "local" or bool(c["base_url"]))
+            out[name] = {"enabled": c["enabled"], "has_key": bool(c["api_key"]),
+                         "api_key_masked": mask_key(c["api_key"]), "key_from_env": c["key_from_env"],
+                         "model": c["model"], "base_url": c["base_url"], "ready": ready}
+        return out
+
+    def save_ai(self, name, enabled=None, api_key=None, model=None, base_url=None):
+        from ..ai.providers import CATALOGUE
+        if name not in CATALOGUE:
+            raise ValueError(f"Unknown AI provider: {name}")
+        with self.lock:
+            s = self._saved()
+            ai = s.setdefault("ai", {})
+            p = ai.setdefault(name, {})
+            if enabled is not None:
+                p["enabled"] = bool(enabled)
+            if api_key and "•" not in api_key:
+                p["api_key"] = api_key.strip()
+            if model is not None:
+                p["model"] = model.strip()
+            if base_url is not None:
+                b = base_url.strip()
+                if b and not b.startswith(("http://", "https://")):
+                    raise ValueError("The base URL must start with http:// or https://")
+                p["base_url"] = b
+            write_json(self.paths.settings, s, mode=0o600)
+        return self.ai_public()[name]
+
     def save(self, immich_url=None, api_key=None, insecure=None):
         with self.lock:
             s = self._saved()

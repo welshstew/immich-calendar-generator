@@ -63,6 +63,14 @@ Here is a finished page:
 
 ![A finished March page with faces on the birthdays](images/page-a4.jpg)
 
+## Optional: AI enhancements
+
+Switch on an AI provider in **Settings**, tick **Use AI enhancements** in the calendar options, then open **✨ AI**. Pick photos, group them into a set with a prompt (or a built-in idea such as *Space adventure*), generate, and choose a version for each photo or keep the original.
+
+![Before and after an AI enhancement](images/ai-before-after.jpg)
+
+The [AI guide](ai-guide.md) covers which provider to use, costs, running a model on your own server, and what the services allow (characters, real people, family photos).
+
 ## 5. Export and print
 
 After finalising, the **Export** page offers:

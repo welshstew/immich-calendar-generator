@@ -79,6 +79,7 @@
 
   /* ---------------------------------------------------------------- settings */
   Pages.settings = function () {
+    aiProviders();
     const form = $("#settings"), out = $("#result");
     const values = () => ({
       immich_url: form.immich_url.disabled ? null : form.immich_url.value.trim(),
@@ -112,6 +113,40 @@
       });
     });
   };
+
+  /* AI provider cards on the Settings page. */
+  function aiProviders() {
+    $$(".provider").forEach((form) => {
+      const name = form.dataset.provider, out = $(".result", form);
+      const show = (text, ok) => { out.hidden = false; out.textContent = text; out.className = `result ${ok ? "ok" : "error"}`; };
+      const values = () => {
+        const v = { enabled: form.enabled.checked, model: form.model.value.trim() };
+        if (form.api_key && !form.api_key.disabled && form.api_key.value.trim()) v.api_key = form.api_key.value.trim();
+        if (form.base_url) v.base_url = form.base_url.value.trim();
+        return v;
+      };
+      const save = async () => {
+        const { data } = await api("PUT", `/api/ai/providers/${name}`, values());
+        if (form.api_key) { form.api_key.value = ""; if (data.api_key_masked) form.api_key.placeholder = data.api_key_masked; }
+        const badge = $(".badge", form);
+        badge.textContent = data.ready ? "Ready" : data.enabled ? "On" : "Off";
+        badge.classList.toggle("ok", data.ready);
+        return data;
+      };
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        busy($("button[type=submit]", form), async () => { await save(); show("Saved.", true); });
+      });
+      $("[data-test]", form).addEventListener("click", (e) =>
+        busy(e.target, async () => {
+          e.target.textContent = "Testing…";
+          await save();
+          const { data } = await api("POST", `/api/ai/providers/${name}/test`);
+          show((data.ok ? "✓ " : "✗ ") + data.message, data.ok);
+        })
+      );
+    });
+  }
 
   /* ---------------------------------------------------------------- people */
   Pages.people = function () {
@@ -226,6 +261,7 @@
       include_hidden: form.include_hidden.checked,
       album_prefix: form.album_prefix.value.trim(),
       format: form.format.value,
+      ai_enabled: form.ai_enabled.checked,
     });
     const saveOptions = () => api("PUT", `/api/calendars/${YEAR}/options`, optionValues());
     form.addEventListener("submit", (e) => {
@@ -534,6 +570,93 @@
         ul.append(li);
       });
     }
+  };
+
+  /* ---------------------------------------------------------------- AI enhancements */
+  Pages.ai = function (presets, catalogue) {
+    const sel = new Set();
+    const form = $("#new-set");
+    const update = () => {
+      $("#sel-count").textContent = sel.size ? `${sel.size} photo${sel.size === 1 ? "" : "s"} selected` : "No photos selected";
+      const prov = catalogue[form.querySelector("[name=provider]").value];
+      const n = sel.size * parseInt(form.querySelector("[name=variants]").value, 10);
+      $("#estimate").textContent = prov && sel.size
+        ? (prov.price ? `≈ $${(n * prov.price).toFixed(2)} for ${n} image${n === 1 ? "" : "s"}` : `${n} image${n === 1 ? "" : "s"}, free (local)`)
+        : "";
+    };
+    $$("#picker .pick").forEach((label) => {
+      const box = $("input", label);
+      box.addEventListener("change", () => {
+        (box.checked ? sel.add(box.value) : sel.delete(box.value));
+        label.classList.toggle("on", box.checked);
+        update();
+      });
+    });
+    form.querySelector("[name=provider]").addEventListener("change", update);
+    form.querySelector("[name=variants]").addEventListener("change", update);
+    $("#clear-sel").addEventListener("click", () => {
+      sel.clear();
+      $$("#picker .pick").forEach((l) => { $("input", l).checked = false; l.classList.remove("on"); });
+      update();
+    });
+    $$("[data-preset]").forEach((b) => b.addEventListener("click", () => {
+      const p = presets[parseInt(b.dataset.preset, 10)];
+      form.querySelector("[name=prompt]").value = p.prompt;
+      const name = form.querySelector("[name=name]");
+      if (!name.value.trim()) name.value = p.name;
+    }));
+    $("#create-set").addEventListener("click", (e) => busy(e.target, async () => {
+      if (!sel.size) throw new Error("Pick at least one photo first.");
+      await api("POST", `/api/calendars/${YEAR}/ai/sets`, {
+        name: form.querySelector("[name=name]").value.trim(),
+        prompt: form.querySelector("[name=prompt]").value.trim(),
+        provider: form.querySelector("[name=provider]").value,
+        variants: parseInt(form.querySelector("[name=variants]").value, 10),
+        photos: [...sel],
+      });
+      location.reload();
+    }));
+
+    $$(".set").forEach((card) => {
+      const id = card.dataset.set, base = `/api/calendars/${YEAR}/ai/sets/${id}`;
+      const gen = $("[data-generate]", card);
+      gen.addEventListener("click", () => {
+        const n = parseInt(card.dataset.count, 10), price = parseFloat(card.dataset.price);
+        const label = catalogue[card.dataset.provider].label;
+        if (card.dataset.where === "cloud" && !window.confirm(
+          `Send ${card.querySelectorAll(".set-row").length} photo(s) to ${label} to make ${n} new image(s)` +
+          (price ? ` (about $${(n * price).toFixed(2)})` : "") + "?")) return;
+        busy(gen, async () => {
+          gen.textContent = "Generating…";
+          const { data } = await api("POST", `${base}/generate`);
+          const job = await follow(data, $(".progress", card));
+          const r = job.result || {};
+          toast(`Made ${r.made} new version${r.made === 1 ? "" : "s"}` + (r.failed ? `, ${r.failed} photo(s) failed` : ""));
+          location.reload();
+        });
+      });
+      $("[data-delete]", card).addEventListener("click", (e) => {
+        if (!window.confirm("Delete this set and the AI versions it made? Photos in the calendar go back to the originals.")) return;
+        busy(e.target, async () => { await api("DELETE", base); location.reload(); });
+      });
+      $("[data-save-prompt]", card).addEventListener("click", (e) => busy(e.target, async () => {
+        await api("PUT", base, { prompt: $("[data-prompt]", card).value.trim() });
+        toast("Prompt saved. Generate again to use it.");
+      }));
+      $$(".set-row", card).forEach((row) => {
+        $$("[data-choose]", row).forEach((b) => b.addEventListener("click", async () => {
+          try {
+            await api("POST", `/api/calendars/${YEAR}/ai/choose`,
+              { asset_id: row.dataset.asset, variant_id: b.dataset.choose || null });
+            $$("[data-choose]", row).forEach((x) => x.classList.toggle("chosen", x === b));
+            toast(b.dataset.choose ? "Using the AI version in the calendar." : "Using the original photo.");
+          } catch (err) {
+            toast(err.message, "error");
+          }
+        }));
+      });
+    });
+    update();
   };
 
   /* ---------------------------------------------------------------- exports */

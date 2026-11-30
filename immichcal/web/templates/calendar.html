@@ -32,6 +32,8 @@
   <label class="check"><input type="checkbox" name="cover" {% if o.cover %}checked{% endif %}> Cover page</label>
   <label class="check"><input type="checkbox" name="favourites_first" {% if o.favourites_first %}checked{% endif %}> Prefer favourite photos</label>
   <label class="check"><input type="checkbox" name="include_hidden" {% if o.include_hidden %}checked{% endif %}> Include people hidden in Immich</label>
+  <label class="check"><input type="checkbox" name="ai_enabled" {% if o.ai_enabled %}checked{% endif %}> Use AI enhancements
+    {% if s.generated_at %}<a href="/calendar/{{ year }}/ai">✨ open</a>{% endif %}</label>
   <label>Album prefix
     <input name="album_prefix" value="{{ o.album_prefix or '' }}" placeholder="Calendar {{ year }}">
     <small>An Immich album called "<i>{{ o.album_prefix or ('Calendar ' ~ year) }} - March</i>" supplies March's photos.</small>
