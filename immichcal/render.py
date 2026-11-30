@@ -79,6 +79,13 @@ body { font-family: 'Nunito Sans', 'Segoe UI', Helvetica, Arial, sans-serif; col
 .faces img { height: 100%; aspect-ratio: 1; max-width: 100%; border-radius: 50%; object-fit: cover; flex: none;
              border: 0.7mm solid var(--accent); }
 .faces.many img { height: 72%; }
+/* shared-birthdays: 3+ people born the same day: an overlapping stack, then a +N disc */
+.faces.crowd { gap: 0; }
+.faces.crowd img, .faces .more { height: 64%; box-shadow: 0 0 0 .35mm #fff; }
+.faces.crowd > * + * { margin-left: -2.4mm; }
+.faces .more { aspect-ratio: 1; border-radius: 50%; flex: none; display: grid; place-items: center;
+               background: var(--accent); color: #fff; font-size: 6.4pt; font-weight: 800; }
+.who.small { font-size: 5.6pt; }
 .day .n { position: relative; z-index: 1; }
 .who { position: absolute; left: 1mm; right: 1mm; bottom: .8mm; text-align: center; font-size: 6.4pt;
        font-weight: 800; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -98,6 +105,76 @@ body { font-family: 'Nunito Sans', 'Segoe UI', Helvetica, Arial, sans-serif; col
 
 
 CSS = "\n" + FONT_IMPORT + BASE_CSS.lstrip("\n")
+
+
+MAX_FACES = 3  # faces drawn in one day square; more become a "+N" disc
+
+
+def birthday_caption(year, bds, show_ages):
+    """'Happy birthday …' for a month, naming people who share a day together.
+
+    bds is [(date, person)] sorted by date. Same-day people are grouped:
+    "<b>Tom</b> and <b>Jess</b> turn 9 on the 14th".
+    """
+    if not bds:
+        return ""
+    esc = html.escape
+    days = {}
+    for d, p in bds:
+        days.setdefault(d, []).append(p)
+
+    def age_of(p):
+        age = year - p["born"].year
+        return age if show_ages and 0 < age < 130 else None
+
+    groups = []
+    for d, ppl in days.items():
+        if any(age_of(p) is None for p in ppl):
+            who = join_and([f"<b>{esc(p['name'])}</b>" for p in ppl])
+        else:
+            by_age = {}  # twins and triplets share one "turn N"
+            for p in ppl:
+                by_age.setdefault(age_of(p), []).append(f"<b>{esc(p['name'])}</b>")
+            who = join_and([join_and(names) + (f" turn {a}" if len(names) > 1 else f" turns {a}")
+                            for a, names in by_age.items()])
+        groups.append(f"{who} on the {ordinal(d.day)}")
+    # with several people on one day, "and" is taken: separate the days with semicolons
+    sep = "; " if any(len(v) > 1 for v in days.values()) and len(groups) > 1 else None
+    return "Happy birthday " + (sep.join(groups) if sep else join_and(groups))
+
+
+def short_names(ppl):
+    """First names, with a surname initial where first names clash ("Sam K." and "Sam L.")."""
+    firsts = [p["name"].split()[0] if p["name"].split() else p["name"] for p in ppl]
+    out = []
+    for p, first in zip(ppl, firsts):
+        parts = p["name"].split()
+        if firsts.count(first) > 1 and len(parts) > 1:
+            out.append(f"{first} {parts[-1][0]}.")
+        else:
+            out.append(first)
+    return out
+
+
+def day_cell_birthdays(ppl, faces):
+    """Faces and names for one day square: (html, extra css classes for the faces block)."""
+    esc = html.escape
+    imgs = [f"<img src='{faces[p['id']]}' alt='' data-person='{p['id']}'>" for p in ppl if p["id"] in faces]
+    inner = ""
+    if imgs:
+        if len(imgs) > MAX_FACES:
+            imgs = imgs[:MAX_FACES - 1] + [f"<span class='more'>+{len(imgs) - MAX_FACES + 1}</span>"]
+        kind = " crowd" if len(imgs) > 2 else " many" if len(imgs) > 1 else ""
+        inner += f"<div class='faces{kind}'>{''.join(imgs)}</div>"
+    names = short_names(ppl)
+    if len(names) > MAX_FACES:
+        label, small = f"{len(names)} birthdays", ""
+    else:
+        label = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " & " + names[-1]
+        small = " small" if len(names) > 2 else ""
+    title = f" title='{esc(', '.join(p['name'] for p in ppl))}'" if len(ppl) > 1 else ""
+    inner += f"<div class='who{small}'{title}>{esc(label)}</div>"
+    return inner
 
 
 def render(year, title, months, people_by_id, faces, monday_first, show_ages, cover,
@@ -144,15 +221,7 @@ def render(year, title, months, people_by_id, faces, monday_first, show_ages, co
             collage = "<div class='collage empty'>No photos found for this month</div>"
 
         bds = info["birthdays"]  # list of (date, person)
-        if bds:
-            bits = []
-            for d, p in bds:
-                age = year - p["born"].year
-                extra = f" turns {age}" if show_ages and 0 < age < 130 else ""
-                bits.append(f"<b>{esc(p['name'])}</b>{extra} on the {ordinal(d.day)}")
-            caption = "Happy birthday " + join_and(bits)
-        else:
-            caption = ""
+        caption = birthday_caption(year, bds, show_ages)
 
         by_day = {}
         for d, p in bds:
@@ -175,13 +244,7 @@ def render(year, title, months, people_by_id, faces, monday_first, show_ages, co
                 ppl = by_day.get(d.day, [])
                 if ppl:
                     classes.append("bd")
-                    imgs = "".join(f"<img src='{faces[p['id']]}' alt='' data-person='{p['id']}'>"
-                                   for p in ppl if p["id"] in faces)
-                    many = " many" if len(ppl) > 1 else ""
-                    if imgs:
-                        inner += f"<div class='faces{many}'>{imgs}</div>"
-                    names = " & ".join(p["name"].split()[0] for p in ppl)
-                    inner += f"<div class='who'>{esc(names)}</div>"
+                    inner += day_cell_birthdays(ppl, faces)
                 cells.append(f"<div class='{' '.join(classes)}'>{inner}</div>")
 
         out.append(

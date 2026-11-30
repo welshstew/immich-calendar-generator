@@ -22,8 +22,8 @@ import calendar
 import datetime as dt
 import html
 
-from .dates import MONTHS, birthday_in, join_and, ordinal
-from .render import ACCENTS, BASE_CSS, FONT_IMPORT, photo_img
+from .dates import MONTHS, birthday_in
+from .render import ACCENTS, BASE_CSS, FONT_IMPORT, birthday_caption, day_cell_birthdays, photo_img
 
 SQRT2 = 2 ** 0.5
 
@@ -49,6 +49,9 @@ DOUBLE_CSS = r"""
 /* faces top-right, leaving the rest of the square free to write in */
 .days .faces { inset: 1mm 1mm auto auto; height: 62%; justify-content: flex-end; }
 .days .faces.many img { height: 100%; }
+.days .faces.crowd img, .days .faces .more { height: 74%; }
+.days .faces.crowd > * + * { margin-left: -3mm; }
+.days .faces .more { font-size: 8pt; }
 .days .who { left: auto; right: 1.2mm; bottom: .8mm; font-size: 6.8pt; max-width: 90%; }
 /* The cover is the front of the first sheet (binding at its top edge); the
    back cover is the back of the last sheet (binding at its bottom edge). */
@@ -106,17 +109,9 @@ def _cover(year, title, people_by_id, faces):
 
 
 def _days_page(year, m, info, faces, monday_first, show_ages):
-    esc = html.escape
     accent = ACCENTS[m - 1]
     bds = info["birthdays"]
-    caption = ""
-    if bds:
-        bits = []
-        for d, p in bds:
-            age = year - p["born"].year
-            extra = f" turns {age}" if show_ages and 0 < age < 130 else ""
-            bits.append(f"<b>{esc(p['name'])}</b>{extra} on the {ordinal(d.day)}")
-        caption = "Happy birthday " + join_and(bits)
+    caption = birthday_caption(year, bds, show_ages)
     by_day = {}
     for d, p in bds:
         by_day.setdefault(d.day, []).append(p)
@@ -139,11 +134,7 @@ def _days_page(year, m, info, faces, monday_first, show_ages):
             ppl = by_day.get(d.day, [])
             if ppl:
                 classes.append("bd")
-                imgs = "".join(f"<img src='{faces[p['id']]}' alt='' data-person='{p['id']}'>"
-                               for p in ppl if p["id"] in faces)
-                if imgs:
-                    inner += f"<div class='faces{' many' if len(ppl) > 1 else ''}'>{imgs}</div>"
-                inner += f"<div class='who'>{esc(' & '.join(p['name'].split()[0] for p in ppl))}</div>"
+                inner += day_cell_birthdays(ppl, faces)
             cells.append(f"<div class='{' '.join(classes)}'>{inner}</div>")
     return (f"<section class='page days' data-m='{m}' style='--accent:{accent}'>"
             f"<div class='head'><h1>{MONTHS[m-1]}</h1><span class='yr'>{year}</span></div>"

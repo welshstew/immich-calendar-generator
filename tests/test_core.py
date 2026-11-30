@@ -192,6 +192,8 @@ def test_cli_matches_original_script(tmp_path):
     assert new.returncode == 0, new.stderr
     assert old.returncode == 0, old.stderr
     new_html = re.sub(r" data-person='[^']*'", "", (tmp_path / "new.html").read_text())
+    # CSS for 3+ people sharing a birthday (none in the mock) is the only other addition
+    new_html = re.sub(r"\n/\* shared-birthdays:.*?\n\.who\.small \{[^}]*\}", "", new_html, flags=re.S)
     assert new_html == (tmp_path / "old.html").read_text()
     assert "Frank Nodob" in new.stderr
 
