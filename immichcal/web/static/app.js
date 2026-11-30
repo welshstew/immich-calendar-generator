@@ -165,6 +165,16 @@
     };
     count();
 
+    $$("[data-dismiss]").forEach((b) =>
+      b.addEventListener("click", () =>
+        busy(b, async () => {
+          const id = b.closest("li").dataset.id;
+          await api("PUT", `/api/people/${id}/dismissed`, { dismissed: b.dataset.dismiss === "1" });
+          location.reload();
+        })
+      )
+    );
+
     list.addEventListener("change", async (e) => {
       const li = e.target.closest(".person");
       if (!li) return;

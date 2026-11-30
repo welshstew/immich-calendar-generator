@@ -129,6 +129,7 @@ class Service(AIMixin):
         api = self.api()
         groups = self.groups.load()
         excluded = set(st["excluded"])
+        dismissed = set(groups["dismissed"])
         out = []
         for p in api.people(with_hidden=opts.include_hidden):
             name = (p.get("name") or "").strip()
@@ -139,6 +140,7 @@ class Service(AIMixin):
                 "id": p["id"], "name": name,
                 "birth_date": born.isoformat() if born else None,
                 "missing_dob": born is None,
+                "dismissed": born is None and p["id"] in dismissed,
                 "hidden": bool(p.get("isHidden")),
                 "groups": groups["members"].get(p["id"], []),
                 "selected": born is not None and p["id"] not in excluded,
@@ -538,6 +540,11 @@ class Service(AIMixin):
                           for d, p in month_birthdays(opts.year, people, month)],
         }
 
+    def _missing(self, st):
+        """People left out for having no date of birth, minus the ones the user hid."""
+        dismissed = self.groups.dismissed()
+        return [m for m in st.get("missing", []) if m["id"] not in dismissed]
+
     def summary(self, year):
         year = check_year(year)
         st = self.calendars.load(year)
@@ -545,7 +552,7 @@ class Service(AIMixin):
         months = ([self.month_view(year, m, st) for m in range(1, 13)]
                   if st.get("generated_at") else [])
         return {"year": year, "options": st["options"], "generated_at": st.get("generated_at"),
-                "excluded": st["excluded"], "missing": st.get("missing", []),
+                "excluded": st["excluded"], "missing": self._missing(st),
                 "months": months, "job": job.to_dict() if job else None,
                 **self.review_state(st)}
 

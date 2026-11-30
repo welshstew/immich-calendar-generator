@@ -396,3 +396,16 @@ def test_bundled_fonts_embedded_in_export_and_linked_in_preview(paths, mock):
     html = open(os.path.join(paths.output, res["result"]["files"][0]), encoding="utf-8").read()
     assert "data:font/woff2;base64," in html and "fonts.googleapis" not in html
     assert "/static/" not in html
+
+
+def test_dismissing_a_person_without_dob_hides_the_warnings(generated):
+    client, svc, _ = generated
+    frank = names_from(svc)["Frank Nodob"]
+    assert client.put(f"/api/people/{frank}/dismissed", json={"dismissed": True}).json() == {"dismissed": True}
+    by = {p["name"]: p for p in client.get(f"/api/people?year={YEAR}").json()["people"]}
+    assert by["Frank Nodob"]["dismissed"] and not by["Alice Smith"]["dismissed"]
+    assert client.get(f"/api/calendars/{YEAR}").json()["missing"] == []
+    assert svc.groups.load()["dismissed"] == [frank]  # global, not per year
+
+    client.put(f"/api/people/{frank}/dismissed", json={"dismissed": False})
+    assert client.get(f"/api/calendars/{YEAR}").json()["missing"] == [{"id": frank, "name": "Frank Nodob"}]

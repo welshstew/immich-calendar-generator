@@ -71,7 +71,8 @@ def register_pages(app, svc):
         people = data["people"] if data else []
         return page(request, "people.html", "people", year=year, error=error,
                     people=[p for p in people if not p["missing_dob"]],
-                    missing=[p for p in people if p["missing_dob"]],
+                    missing=[p for p in people if p["missing_dob"] and not p["dismissed"]],
+                    dismissed=[p for p in people if p["dismissed"]],
                     groups=data["groups"] if data else svc.groups.load()["groups"])
 
     @app.get("/calendar", include_in_schema=False)

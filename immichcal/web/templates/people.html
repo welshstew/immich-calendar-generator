@@ -11,10 +11,10 @@
 {% if missing %}
 <section class="card missing">
   <h2>{{ icon("warn") }} {{ missing|length }} named {{ 'person has' if missing|length == 1 else 'people have' }} no date of birth</h2>
-  <p>They can't go on the calendar until a date of birth is set in Immich. Click a name to open them in Immich, set it, then reload this page.</p>
+  <p>They can't go on the calendar until a date of birth is set in Immich. Click a name to open them in Immich, set it, then reload this page. Hide anyone who will never have one.</p>
   <ul class="missing-list">
   {% for p in missing %}
-    <li><a href="{{ p.immich_link }}" target="_blank" rel="noopener"><img src="{{ p.face_url }}" alt="" loading="lazy">{{ p.name }} ↗</a></li>
+    <li data-id="{{ p.id }}"><a href="{{ p.immich_link }}" target="_blank" rel="noopener"><img src="{{ p.face_url }}" alt="" loading="lazy">{{ p.name }} ↗</a><button type="button" class="mini" data-dismiss="1" title="Hide {{ p.name }}" aria-label="Hide {{ p.name }}">{{ icon("x") }}</button></li>
   {% endfor %}
   </ul>
 </section>
@@ -69,5 +69,16 @@
   {% if not error %}<li class="muted">Nobody with a date of birth yet.</li>{% endif %}
 {% endfor %}
 </ul>
+
+{% if dismissed %}
+<details class="card dismissed">
+  <summary>{{ dismissed|length }} hidden {{ 'person' if dismissed|length == 1 else 'people' }} without a date of birth</summary>
+  <ul class="missing-list">
+  {% for p in dismissed %}
+    <li data-id="{{ p.id }}"><a href="{{ p.immich_link }}" target="_blank" rel="noopener"><img src="{{ p.face_url }}" alt="" loading="lazy">{{ p.name }} ↗</a><button type="button" class="mini" data-dismiss="0">Show again</button></li>
+  {% endfor %}
+  </ul>
+</details>
+{% endif %}
 {% endblock %}
 {% block script %}<script>Pages.people();</script>{% endblock %}
