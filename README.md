@@ -139,7 +139,7 @@ docker run -d --name immich-family-calendar -p 8080:8080 \
 1. **Settings.** Enter the Immich URL and API key, click **Test connection**, then **Save**. The key is stored in `/config/settings.json` (readable only by the app's user) and is only ever shown masked (`••••••••abcd`). If `IMMICH_URL` / `IMMICH_API_KEY` are set, they take priority and the fields are locked.
 2. **People.** Everyone named in Immich, with their face and date of birth. Untick anyone you want to leave off. New people you add to Immich later are ticked automatically.
    - **Groups:** create groups such as *Close family*, *Wider family*, *Friend group 1*. One person can be in several. Filter by a group, or tick/untick a whole group at once.
-   - **No date of birth:** listed at the top, with a link to fix each one in Immich. Click **×** to hide anyone who will never have one; they move to a collapsed list at the bottom, with **Show again**.
+   - **No date of birth:** listed at the top, with a link to fix each one in Immich. Click **×** to hide anyone who will never have one (or **Hide all**); they move to a collapsed list at the bottom, with **Show again**.
 3. **Calendar.** Choose the options (title, year, photos per month, Monday- or Sunday-first weeks, ages, cover, favourites first, album prefix, print format) and click **Generate calendar**. A progress bar shows what it's doing ("Downloading March photos… 4/6").
 4. **Review & finalise.** Click **Review & finalise** (or any month in the preview) to page through the calendar exactly as it will print:
    - **Click any photo on the page** (or **↻ Next** under it) to cycle to the next photo of the same birthday person, or the next album photo or favourite. Keep clicking to go round them all.

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- People page: **Hide all** hides everyone without a date of birth in one click, and **Show all again** brings them back.
+
 ## 1.2.0
 
 - People page: hide people who have no date of birth and never will, so they stop appearing in the warnings. Hidden people stay in a collapsed list with **Show again**.

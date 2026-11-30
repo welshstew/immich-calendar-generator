@@ -17,6 +17,7 @@
     <li data-id="{{ p.id }}"><a href="{{ p.immich_link }}" target="_blank" rel="noopener"><img src="{{ p.face_url }}" alt="" loading="lazy">{{ p.name }} ↗</a><button type="button" class="mini" data-dismiss="1" title="Hide {{ p.name }}" aria-label="Hide {{ p.name }}">{{ icon("x") }}</button></li>
   {% endfor %}
   </ul>
+  {% if missing|length > 1 %}<p class="bulk"><button type="button" class="btn small" data-dismiss-all="1">{{ icon("x") }} Hide all {{ missing|length }}</button></p>{% endif %}
 </section>
 {% endif %}
 
@@ -78,6 +79,7 @@
     <li data-id="{{ p.id }}"><a href="{{ p.immich_link }}" target="_blank" rel="noopener"><img src="{{ p.face_url }}" alt="" loading="lazy">{{ p.name }} ↗</a><button type="button" class="mini" data-dismiss="0">Show again</button></li>
   {% endfor %}
   </ul>
+  {% if dismissed|length > 1 %}<p class="bulk"><button type="button" class="btn small" data-dismiss-all="0">Show all {{ dismissed|length }} again</button></p>{% endif %}
 </details>
 {% endif %}
 {% endblock %}

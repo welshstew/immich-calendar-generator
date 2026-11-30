@@ -174,6 +174,15 @@
         })
       )
     );
+    $$("[data-dismiss-all]").forEach((b) =>
+      b.addEventListener("click", () =>
+        busy(b, async () => {
+          const ids = $$("li[data-id]", b.closest(".card")).map((li) => li.dataset.id);
+          await api("PUT", "/api/people/dismissed", { ids, dismissed: b.dataset.dismissAll === "1" });
+          location.reload();
+        })
+      )
+    );
 
     list.addEventListener("change", async (e) => {
       const li = e.target.closest(".person");

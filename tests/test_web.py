@@ -423,3 +423,13 @@ def test_people_hidden_in_immich_never_appear(app):
     assert res["status"] == "done"
     assert "Hidden Henry" not in {p["name"] for p in svc.calendars.load(YEAR)["people"].values()}
     assert "Include people hidden" not in client.get(f"/calendar/{YEAR}").text
+
+
+def test_hide_and_show_all_without_dob(app):
+    client, svc = app
+    frank = names_from(svc)["Frank Nodob"]
+    ids = [frank, "someone-else"]
+    assert client.put("/api/people/dismissed", json={"ids": ids, "dismissed": True}).json() == {"dismissed": True}
+    assert svc.groups.load()["dismissed"] == sorted(ids)
+    client.put("/api/people/dismissed", json={"ids": ids, "dismissed": False})
+    assert svc.groups.load()["dismissed"] == []
