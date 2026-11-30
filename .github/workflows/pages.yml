@@ -4,8 +4,9 @@ name: Docs
 
 on:
   push:
+    # main only: the github-pages environment rejects deploys from tags, and every
+    # release is merged to main first, so the docs are already current when it's tagged.
     branches: [main]
-    tags: ["v*.*.*"]  # every release republishes the docs
     paths: ["docs/**", "README.md", "tools/docs/build_site.py", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
