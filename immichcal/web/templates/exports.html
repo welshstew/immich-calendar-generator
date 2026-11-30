@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}Export {{ year }}{% endblock %}
 {% block main %}
 <h1>Export <span class="muted">{{ year }}</span></h1>
 {% if s.generated_at and not s.finalized_at %}
 <section class="card narrow lock">
-  <h2>🔒 Finalise the preview first</h2>
+  <h2>{{ icon("lock") }} Finalise the preview first</h2>
   <p>Check each month in the preview (click photos to cycle them), approve it, then finalise.
      Export options appear here once the calendar is finalised.</p>
   <p><b>{{ s.approved_count }} of 12</b> months approved.</p>
@@ -12,7 +13,7 @@
 </section>
 {% endif %}
 {% if s.finalized_at %}
-<div class="banner">✓ Finalised {{ s.finalized_at.replace('T', ' ') }}. Changing any photo or option un-finalises it.
+<div class="banner">{{ icon("check") }} Finalised {{ s.finalized_at.replace('T', ' ') }}. Changing any photo or option un-finalises it.
   <a href="/calendar/{{ year }}/month/1">Back to the preview</a></div>
 <section class="card narrow">
   <p>Makes a self-contained HTML file and a PDF in your chosen print format

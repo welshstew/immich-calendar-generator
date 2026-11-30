@@ -4,6 +4,8 @@
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
   const YEAR = document.body.dataset.year;
+  /* Icons from the sprite in base.html (one monochrome set, drawn in currentColor). */
+  const icon = (name, label) => `<svg class="ic" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}><use href="#i-${name}"/></svg>`;
 
   async function api(method, url, body) {
     const opts = { method, headers: { Accept: "application/json" } };
@@ -96,7 +98,7 @@
         e.target.textContent = "Testing…";
         try {
           const { data } = await api("POST", "/api/settings/test", values());
-          show(`✓ Connected to ${data.server} as ${data.user}. ${data.named_people} named people found.`, true);
+          show(`Connected to ${data.server} as ${data.user}. ${data.named_people} named people found.`, true);
         } catch (err) {
           show(`✗ ${err.message}`, false);
         }
@@ -142,7 +144,7 @@
           e.target.textContent = "Testing…";
           await save();
           const { data } = await api("POST", `/api/ai/providers/${name}/test`);
-          show((data.ok ? "✓ " : "✗ ") + data.message, data.ok);
+          show(data.message, data.ok);
         })
       );
     });
@@ -315,11 +317,12 @@
         li.dataset.id = p.id;
         li.dataset.index = p.index;
         li.dataset.crop = JSON.stringify(p.crop);
-        li.innerHTML = `<img src="${p.thumb_url}" alt="Photo ${i + 1}"><span class="n">${i + 1}</span>
-          <div class="acts"><button type="button" class="mini" data-cycle title="Next photo of the same person">↻ Next</button>
-          <button type="button" class="mini pin${p.pinned ? " on" : ""}" data-pin title="${p.pinned ? "Unpin" : "Pin: keep through reshuffles"}">📌</button>
-          <button type="button" class="mini" data-swap title="Choose from a list">⇄</button>
-          <button type="button" class="mini" data-adjust title="Move and zoom this photo">✥</button></div>`;
+        li.innerHTML = `<div class="ph"><img src="${p.thumb_url}" alt="Photo ${i + 1}">
+          <span class="n">${i + 1}${p.ai ? icon("sparkle", "AI version") : ""}</span></div>
+          <div class="acts"><button type="button" class="mini" data-cycle title="Next photo of the same person">${icon("cycle")} Next</button>
+          <button type="button" class="mini pin${p.pinned ? " on" : ""}" data-pin title="${p.pinned ? "Unpin" : "Pin: keep through reshuffles"}" aria-label="${p.pinned ? "Unpin" : "Pin"}">${icon("pin")}</button>
+          <button type="button" class="mini" data-swap title="Choose from a list" aria-label="Choose from a list">${icon("swap")}</button>
+          <button type="button" class="mini" data-adjust title="Move and zoom this photo" aria-label="Move and zoom">${icon("move")}</button></div>`;
         strip.append(li);
       });
       setApproved(view.approved);
@@ -329,8 +332,8 @@
       approveBtn.dataset.approved = on ? "1" : "0";
       approveBtn.classList.toggle("primary", !on);
       const next = approveBtn.dataset.next;
-      approveBtn.textContent = on ? "✓ Approved (undo)"
-        : `✓ ${next ? "Approve and go to " + MONTH_NAMES[next - 1] : "Approve " + MONTH_NAMES[M - 1]}`;
+      approveBtn.innerHTML = icon("check") + " " + (on ? "Approved (undo)"
+        : next ? "Approve and go to " + MONTH_NAMES[next - 1] : "Approve " + MONTH_NAMES[M - 1]);
       const chip = $(`[data-chip="${M}"]`);
       if (chip) {
         chip.classList.toggle("ok", on);

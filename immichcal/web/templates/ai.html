@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}AI enhancements {{ year }}{% endblock %}
 {% block main %}
 {% set ready = ai.providers %}
 <div class="head-row">
-  <h1><a href="/calendar/{{ year }}" class="back" aria-label="Back to the calendar">←</a> AI enhancements <span class="muted">{{ year }}</span></h1>
+  <h1><a href="/calendar/{{ year }}" class="back" aria-label="Back to the calendar">{{ icon("prev") }}</a> AI enhancements <span class="muted">{{ year }}</span></h1>
   <a class="btn" href="/help/ai">Guide: providers and what they allow</a>
 </div>
 
@@ -30,7 +31,7 @@
       <label class="pick" data-asset="{{ p.asset }}" title="{{ p.month_name }} photo {{ loop.index }}">
         <input type="checkbox" value="{{ p.asset }}">
         <img src="{{ p.thumb_url }}" alt="" loading="lazy">
-        {% if p.chosen %}<span class="tag">✨ AI</span>{% elif p.sets %}<span class="tag">in a set</span>{% endif %}
+        {% if p.chosen %}<span class="tag">{{ icon("sparkle") }} AI</span>{% elif p.sets %}<span class="tag">in a set</span>{% endif %}
       </label>
       {% endfor %}
     </div>

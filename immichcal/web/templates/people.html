@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}People{% endblock %}
 {% block main %}
 <div class="head-row">
@@ -9,7 +10,7 @@
 
 {% if missing %}
 <section class="card missing">
-  <h2>⚠ {{ missing|length }} named {{ 'person has' if missing|length == 1 else 'people have' }} no date of birth</h2>
+  <h2>{{ icon("warn") }} {{ missing|length }} named {{ 'person has' if missing|length == 1 else 'people have' }} no date of birth</h2>
   <p>They can't go on the calendar until a date of birth is set in Immich. Click a name to open them in Immich, set it, then reload this page.</p>
   <ul class="missing-list">
   {% for p in missing %}
@@ -27,10 +28,10 @@
     {% for g in groups %}
     <span class="group" data-group="{{ g.id }}">
       <button type="button" class="chip" data-filter="{{ g.id }}">{{ g.name }}</button>
-      <button type="button" class="mini" data-group-select="1" title="Tick everyone in {{ g.name }}">✓ all</button>
+      <button type="button" class="mini" data-group-select="1" title="Tick everyone in {{ g.name }}">{{ icon("check") }} all</button>
       <button type="button" class="mini" data-group-select="0" title="Untick everyone in {{ g.name }}">✗ all</button>
-      <button type="button" class="mini" data-group-rename title="Rename">✎</button>
-      <button type="button" class="mini danger" data-group-delete title="Delete group">🗑</button>
+      <button type="button" class="mini" data-group-rename title="Rename" aria-label="Rename {{ g.name }}">{{ icon("edit") }}</button>
+      <button type="button" class="mini danger" data-group-delete title="Delete group" aria-label="Delete {{ g.name }}">{{ icon("trash") }}</button>
     </span>
     {% endfor %}
   </div>

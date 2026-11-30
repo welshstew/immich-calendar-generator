@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Design review fixes:** the Calendar page now leads with your pages, with generating and options in a side column (options fold away once the calendar exists); one consistent line-icon set replaces the emoji; quieter field labels and serif card headings; ticked people no longer all carry a coloured border; small buttons are at least 32px; photo numbers no longer depend on the button row's height.
 - **Shared birthdays:** when several people are born on the same day, the caption names them together ("Tom and Jess turn 9 on the 14th"); the day square shows two faces side by side, three as an overlapping stack, and four or more as two faces and a "+N" disc with "5 birthdays". Clashing first names get a surname initial ("Sam K., Sam L."), and the order is stable (by name). Applies to A4 and the A4/A3 Double formats, including a 29 February birthday landing on the 28th.
 - **New look ("print studio"):** the app is a dark slate-teal workbench with your calendar pages laid on it like paper, crop marks round the page you're reviewing, the twelve month colours as a colour bar (filled once a month is approved), each review page tinted in its month's colour, and the calendar's own fonts throughout.
 - Fixed: the AI photo picker's styles squeezed the person cards on the People page, and the AI guide's provider table ran off the page.

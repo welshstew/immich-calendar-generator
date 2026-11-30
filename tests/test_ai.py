@@ -219,4 +219,4 @@ def test_ai_pages(ai_cal):
     assert "Robots" in page and page.count("data-choose=") == 4  # 2 photos x (original + 1 version)
     assert "Generate again" in page
     month = c.get(f"/calendar/{YEAR}/month/3").text
-    assert "✨ AI" in month
+    assert f'href="/calendar/{YEAR}/ai"' in month and "#i-sparkle" in month
