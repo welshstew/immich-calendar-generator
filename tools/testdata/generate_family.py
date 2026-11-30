@@ -161,7 +161,7 @@ def save_jpeg(blob, path, max_px):
     img.thumbnail((max_px, max_px), Image.LANCZOS)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".part"
-    img.save(tmp, "JPEG", quality=82, optimize=True, progressive=True)
+    img.save(tmp, "JPEG", quality=74, optimize=True, progressive=True)
     os.replace(tmp, path)
     return img.size
 

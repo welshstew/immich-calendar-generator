@@ -3,6 +3,10 @@ import sys
 
 import pytest
 
+# Tests use quick drawn placeholders; the AI-generated family photos are for
+# demos and screenshots (test_family_photos.py checks they are served).
+os.environ.setdefault("MOCK_PHOTOS", "synthetic")
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

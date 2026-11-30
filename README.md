@@ -21,6 +21,12 @@ In the web app you choose who goes on the calendar (sort people into groups and 
 
 The app is **read-only**: it never changes anything in Immich.
 
+**New here? Read the [step-by-step user guide](docs/user-guide.md)** (with screenshots).
+
+![Reviewing a month: the page as it will print, with photos of the birthday people](docs/images/review.jpg)
+
+*The people in the screenshots are fictional and AI-generated; see [tests/assets/family](tests/assets/family/).*
+
 ---
 
 ## Contents
@@ -234,6 +240,8 @@ The end-to-end script starts the mock, runs the image, generates and exports, an
 | `immichcal/builder.py` | Load people, plan months, download, render |
 | `immichcal/web/` | FastAPI app, background jobs, pages, exports |
 | `tests/mock_immich.py` | Fake Immich (v3 API shapes) used by the tests |
+
+**Test family and demo Immich:** `tools/testdata/generate_family.py` makes the fictional family's photos with Gemini (key `GEMINI_API_KEY` in `.env`; the photos are already committed, so you only need it to change them). `podman compose -f demo/immich/compose.yml up -d` then `python tools/testdata/seed_immich.py` gives a real Immich v3.3.5 on `http://localhost:2284` full of them, with faces found by Immich itself and names and birthdays set. `python tools/docs/screenshots.py` refreshes the guide's screenshots from a running app.
 
 **CI:** `.gitea/workflows/ci.yml` runs the tests and builds the image on every push to the Gitea repo; pushes to `main` are then **deployed on tower** ([`deploy/tower.sh`](deploy/tower.sh)): it replaces the `immich-family-calendar` container (port 8095, `/mnt/user/appdata/immich-family-calendar`), finds the running Immich server container and connects to it (by name on its custom network, or through its published port on the default bridge), waits for the healthcheck and runs the app's Immich connection test. The Immich key comes from the repository secret `IMMICH_API_KEY` (*Settings → Actions → Secrets*). `.github/workflows/publish.yml` publishes the multi-arch image to GHCR when a `v*.*.*` tag is pushed (`:1.2.3`, `:1.2`, `:1`, `:latest`), or `:edge` when run by hand.
 
