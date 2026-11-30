@@ -23,7 +23,7 @@ import datetime as dt
 import html
 
 from .dates import MONTHS, birthday_in, join_and, ordinal
-from .render import ACCENTS, BASE_CSS, FONT_IMPORT
+from .render import ACCENTS, BASE_CSS, FONT_IMPORT, photo_img
 
 SQRT2 = 2 ** 0.5
 
@@ -87,7 +87,7 @@ def _collage(photos):
         return "<div class='collage empty'>No photos found for this month</div>"
     cls = f"c{n}" if 1 <= n <= 6 else "cN"
     return f"<div class='collage {cls}'>" + "".join(
-        f"<img src='{src}' alt=''>" for src in photos) + "</div>"
+        photo_img(p) for p in photos) + "</div>"
 
 
 def _cover(year, title, people_by_id, faces):

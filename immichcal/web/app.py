@@ -76,6 +76,13 @@ class FinalizeIn(BaseModel):
     finalized: bool = True
 
 
+class CropIn(BaseModel):
+    asset_id: str
+    x: float = 50.0
+    y: float = 50.0
+    zoom: float = 1.0
+
+
 class PinIn(BaseModel):
     asset_id: str
     pinned: bool = True
@@ -235,6 +242,11 @@ def create_app(service: Service | None = None) -> FastAPI:
     def cycle(year: int, month: int, body: IndexIn):
         """Swap one photo for the next one of the same person / album / favourites."""
         return svc.cycle(year, month, body.index)
+
+    @app.post("/api/calendars/{year}/months/{month}/crop")
+    def crop(year: int, month: int, body: CropIn):
+        """Frame a photo: focus point x/y in % (0-100) and zoom (1-3). 50/50/1 resets it."""
+        return svc.set_crop(year, month, body.asset_id, body.x, body.y, body.zoom)
 
     @app.post("/api/calendars/{year}/months/{month}/approve")
     def approve(year: int, month: int, body: ApproveIn | None = None):

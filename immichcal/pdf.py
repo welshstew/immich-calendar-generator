@@ -69,7 +69,7 @@ def _run(cmd, timeout):
 
 def screenshot(html_path, png_path, width, height, scale=1.0, log=_stderr, timeout=60,
                attempts=3):
-    """Render an HTML file to a PNG of width x height CSS px at the given device scale.
+    """Render an HTML file (or an http(s) URL) to a PNG of width x height CSS px.
 
     Headless Chrome occasionally stalls on very large screenshots, so each attempt
     is time-limited and retried.
@@ -88,7 +88,8 @@ def screenshot(html_path, png_path, width, height, scale=1.0, log=_stderr, timeo
                    f"--window-size={int(width)},{int(height)}",
                    f"--force-device-scale-factor={scale}", "--virtual-time-budget=15000",
                    f"--screenshot={os.path.abspath(png_path)}",
-                   "file://" + os.path.abspath(html_path)]
+                   html_path if html_path.startswith(("http://", "https://"))
+                   else "file://" + os.path.abspath(html_path)]
             err, timed_out = _run(cmd, timeout)
         if not timed_out and os.path.exists(png_path) and os.path.getsize(png_path) > 0:
             return True

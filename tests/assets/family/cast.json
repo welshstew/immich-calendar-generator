@@ -1,0 +1,47 @@
+{
+  "_comment": "Fictional test family. Photos are AI-generated (Gemini Nano Banana 2.1) by tools/testdata/generate_family.py; none depict real people. Keys match tests/mock_immich.py.",
+  "style": "Natural, candid family snapshot taken on a phone camera, realistic lighting, everyday clothes, no text, no logos, no watermarks.",
+  "people": [
+    {"key": "Alice Smith", "born": "1985-03-14", "look": "a woman in her early forties with shoulder-length auburn hair, light freckles, green eyes and a warm smile"},
+    {"key": "Bob Smith", "born": "1987-03-22", "look": "a man in his late thirties with short brown hair, a neat dark beard and black-rimmed glasses"},
+    {"key": "Carol Jones", "born": "2000-02-29", "look": "a woman in her mid twenties with deep brown skin, long black box braids and small gold hoop earrings"},
+    {"key": "Dan Brown", "born": "1990-08-05", "look": "a man in his mid thirties with light brown skin, a shaved head and a broad friendly grin"},
+    {"key": "Eve Brown", "born": "2015-12-25", "look": "a ten-year-old girl with curly light brown hair in two bunches and a gap-toothed smile"},
+    {"key": "Frank Nodob", "born": null, "look": "a man around sixty with thick grey hair, a grey moustache and a tweed flat cap"},
+    {"key": "unnamed", "born": "1970-01-01", "look": "a woman in her mid fifties with a silver bob haircut and round tortoiseshell glasses"},
+    {"key": "Hidden Henry", "born": "1970-06-01", "hidden": true, "look": "a man in his mid fifties, bald, with a short white beard and blue eyes"}
+  ],
+  "solo_scenes": [
+    "smiling at a garden barbecue on a sunny afternoon",
+    "laughing on a sandy beach with the sea behind",
+    "blowing out candles on a birthday cake at a kitchen table",
+    "on a countryside walk wearing a rain jacket, green hills behind",
+    "sitting in a cosy cafe holding a mug, by a window",
+    "in a Christmas jumper next to a decorated tree",
+    "at a picnic in a park on a blanket",
+    "on a city street in autumn with orange leaves"
+  ],
+  "groups": [
+    {"key": "alice-bob-group-0", "people": ["Alice Smith", "Bob Smith"], "favourite": true, "scene": "the two of them hugging and laughing at a friend's wedding"},
+    {"key": "alice-bob-group-1", "people": ["Alice Smith", "Bob Smith"], "favourite": true, "scene": "the two of them taking a selfie on a mountain summit"},
+    {"key": "alice-bob-group-2", "people": ["Alice Smith", "Bob Smith"], "favourite": false, "scene": "the two of them cooking dinner together in a kitchen"},
+    {"key": "alice-bob-group-3", "people": ["Alice Smith", "Bob Smith"], "favourite": false, "scene": "the two of them sitting on a bench by a river"}
+  ],
+  "landscapes": [
+    "a misty lake at sunrise with mountains", "a field of sunflowers under a blue sky", "a snowy pine forest",
+    "waves crashing on rocks at sunset", "a narrow cobbled street with flower boxes", "a lighthouse on a cliff",
+    "autumn trees reflected in a still pond", "a desert road stretching to the horizon", "a harbour full of colourful boats",
+    "a lavender field in the evening", "a waterfall in a green gorge", "a starry sky over a dark hill",
+    "cherry blossom along a canal", "a frosty meadow at dawn", "a castle on a hill above a town",
+    "a red telephone box on a village green", "rolling vineyards in golden light", "a quiet beach with dunes and grass",
+    "a steam train crossing a viaduct", "rain on a city window at night", "a bluebell wood in spring",
+    "a hot air balloon over farmland", "a snowy mountain hut", "a market stall piled with fruit",
+    "a rainbow over green fields", "a pier stretching into a calm sea", "a forest path with sunbeams",
+    "a windmill beside a canal", "an iceberg in blue water", "a summer garden with a wooden gate"
+  ],
+  "album": {
+    "name": "Calendar 2027 - August",
+    "scenes": ["a seaside town with colourful beach huts", "ice creams held up against a blue sky", "a sandcastle with a paper flag",
+               "a rock pool with a small crab", "sunset over a busy promenade"]
+  }
+}

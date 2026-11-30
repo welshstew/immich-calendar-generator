@@ -9,6 +9,7 @@ import argparse
 import hashlib
 import io
 import json
+import os
 import random
 import threading
 import urllib.parse
@@ -18,6 +19,26 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from PIL import Image, ImageDraw
 
 API_KEY = "test-key"
+FAMILY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "family")
+
+
+def family_files():
+    """{key: path} of the AI-generated test family photos that exist on disk.
+
+    Set MOCK_PHOTOS=synthetic to ignore them and serve drawn placeholders.
+    """
+    if os.environ.get("MOCK_PHOTOS") == "synthetic":
+        return {}, {}
+    try:
+        with open(os.path.join(FAMILY, "manifest.json"), encoding="utf-8") as f:
+            m = json.load(f)
+    except FileNotFoundError:
+        return {}, {}
+    photos = {a["key"]: os.path.join(FAMILY, a["file"]) for a in m["assets"]
+              if os.path.exists(os.path.join(FAMILY, a["file"]))}
+    portraits = {p["key"]: os.path.join(FAMILY, p["portrait"]) for p in m["people"]
+                 if os.path.exists(os.path.join(FAMILY, p["portrait"]))}
+    return photos, portraits
 
 
 def uid(name):
@@ -91,6 +112,23 @@ class World:
         ]
         self.by_id = {a["id"]: a for a in self.assets}
         self.person_by_id = {p["id"]: p for p in self.people}
+        self.photos, self.portraits = family_files()
+        self._img_cache = {}
+
+    def real_jpeg(self, path, size, square=False):
+        """A stored family photo resized for the requested rendition (cached)."""
+        key = (path, size, square)
+        if key not in self._img_cache:
+            from PIL import ImageOps
+            img = Image.open(path).convert("RGB")
+            if square:
+                img = ImageOps.fit(img, size, Image.LANCZOS, centering=(0.5, 0.4))
+            else:
+                img.thumbnail(size, Image.LANCZOS)
+            buf = io.BytesIO()
+            img.save(buf, "JPEG", quality=85)
+            self._img_cache[key] = buf.getvalue()
+        return self._img_cache[key]
 
     # -- helpers ----------------------------------------------------------- #
     @staticmethod
@@ -101,10 +139,24 @@ class World:
         return sum(1 for r in self.requests if r.startswith(prefix))
 
     @staticmethod
-    def jpeg(colour, size, label=""):
+    def jpeg(colour, size, label="", face=False):
         img = Image.new("RGB", size, colour)
+        d = ImageDraw.Draw(img)
+        if face:
+            # A faint 10% grid and a white "face" off-centre (30% across, 35% down),
+            # so framing/zoom is easy to check by eye.
+            w, h = size
+            line = tuple(min(255, c + 40) for c in colour)
+            for i in range(1, 10):
+                d.line([(w * i // 10, 0), (w * i // 10, h)], fill=line, width=max(1, w // 400))
+                d.line([(0, h * i // 10), (w, h * i // 10)], fill=line, width=max(1, w // 400))
+            cx, cy, r = w * 0.30, h * 0.35, h * 0.12
+            d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(250, 245, 235), outline=(40, 40, 40), width=max(2, w // 300))
+            for ex in (-0.35, 0.35):
+                d.ellipse((cx + ex * r - r * .12, cy - r * .25 - r * .12, cx + ex * r + r * .12, cy - r * .25 + r * .12), fill=(40, 40, 40))
+            d.arc((cx - r * .5, cy - r * .3, cx + r * .5, cy + r * .5), 20, 160, fill=(40, 40, 40), width=max(2, w // 300))
         if label:
-            ImageDraw.Draw(img).text((10, 10), label, fill=(255, 255, 255))
+            d.text((10, 10), label, fill=(255, 255, 255))
         buf = io.BytesIO()
         img.save(buf, "JPEG", quality=85)
         return buf.getvalue()
@@ -168,6 +220,9 @@ def make_handler(world: World):
                 p = world.person_by_id.get(parts[1])
                 if not p:
                     return self._send(404, {"message": "Not found"})
+                key = p["name"] or "unnamed"
+                if key in world.portraits:
+                    return self._send(200, world.real_jpeg(world.portraits[key], (250, 250), True), "image/jpeg")
                 return self._send(200, world.jpeg(p["_colour"], (250, 250)), "image/jpeg")
             if method == "POST" and parts == ["search", "metadata"]:
                 items = world.search(body)
@@ -187,7 +242,9 @@ def make_handler(world: World):
                 if not a:
                     return self._send(404, {"message": "Not found"})
                 dims = {"preview": (1440, 1080), "fullsize": (2400, 1800)}.get(q.get("size"), (250, 188))
-                return self._send(200, world.jpeg(a["_colour"], dims, a["_label"]), "image/jpeg")
+                if a["_label"] in world.photos:
+                    return self._send(200, world.real_jpeg(world.photos[a["_label"]], dims), "image/jpeg")
+                return self._send(200, world.jpeg(a["_colour"], dims, a["_label"], face=True), "image/jpeg")
             if method == "GET" and parts == ["albums"]:
                 return self._send(200, [world.public(al) for al in world.albums])
             if method == "GET" and len(parts) == 2 and parts[0] == "albums":

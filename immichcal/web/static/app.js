@@ -275,13 +275,15 @@
       strip.innerHTML = "";
       view.photos.forEach((p, i) => {
         const li = document.createElement("li");
-        li.className = p.pinned ? "pinned" : "";
+        li.className = (p.pinned ? "pinned" : "") + (p.crop ? " framed" : "");
         li.dataset.id = p.id;
         li.dataset.index = p.index;
+        li.dataset.crop = JSON.stringify(p.crop);
         li.innerHTML = `<img src="${p.thumb_url}" alt="Photo ${i + 1}"><span class="n">${i + 1}</span>
           <div class="acts"><button type="button" class="mini" data-cycle title="Next photo of the same person">↻ Next</button>
           <button type="button" class="mini pin${p.pinned ? " on" : ""}" data-pin title="${p.pinned ? "Unpin" : "Pin: keep through reshuffles"}">📌</button>
-          <button type="button" class="mini" data-swap title="Choose from a list">⇄</button></div>`;
+          <button type="button" class="mini" data-swap title="Choose from a list">⇄</button>
+          <button type="button" class="mini" data-adjust title="Move and zoom this photo">✥</button></div>`;
         strip.append(li);
       });
       setApproved(view.approved);
@@ -368,6 +370,85 @@
         edit(async () => (await api("POST", `${base}/pin`,
           { asset_id: li.dataset.id, pinned: !li.classList.contains("pinned") })).data, "Saving…");
       else if (btn.dataset.swap !== undefined) openPicker(li.dataset.index);
+      else if (btn.dataset.adjust !== undefined) openAdjust(li);
+    });
+
+    /* ---- Move & zoom editor. cropCss() mirrors immichcal.render.crop_style(). ---- */
+    const adj = $("#adjust"), box = $(".adj-box", adj), pic = $("img", box);
+    const zoomIn = $("input[type=range]", adj), zoomOut = $("output", adj);
+    let A = null;  // {index, id, x, y, zoom}
+
+    function cropCss(x, y, z) {
+      let css = `object-fit:cover;width:100%;height:100%;object-position:${x}% ${y}%`;
+      if (z > 1.0001) {
+        const k = 1 - 1 / z;
+        css += `;transform-origin:${x}% ${y}%;transform:scale(${z})` +
+               `;clip-path:inset(${y * k}% ${(100 - x) * k}% ${(100 - y) * k}% ${x * k}%)`;
+      }
+      return css;
+    }
+    function drawAdjust() {
+      pic.style.cssText = cropCss(A.x, A.y, A.zoom);
+      zoomIn.value = A.zoom;
+      zoomOut.textContent = `${A.zoom.toFixed(1)}×`;
+    }
+    function openAdjust(li) {
+      const index = parseInt(li.dataset.index, 10);
+      const c = JSON.parse(li.dataset.crop || "null") || { x: 50, y: 50, zoom: 1 };
+      A = { index, id: li.dataset.id, x: c.x, y: c.y, zoom: c.zoom };
+      // Same shape as the photo's cell on the page.
+      let ratio = 4 / 3;
+      const cell = frame.contentDocument && frame.contentDocument.querySelectorAll(".collage img")[index];
+      if (cell) {
+        const r = cell.getBoundingClientRect();
+        if (r.width && r.height) ratio = r.width / r.height;
+      }
+      const w = Math.min(760, innerWidth * 0.86, innerHeight * 0.6 * ratio);
+      box.style.width = `${w}px`;
+      box.style.height = `${w / ratio}px`;
+      $(".slot", adj).textContent = `#${index + 1}`;
+      pic.src = `/img/preview/${A.id}`;
+      drawAdjust();
+      adj.showModal();
+    }
+    // How far the picture moves on screen per 1% of focus point (see crop_style).
+    function pxPerPercent(axis) {
+      const W = box.clientWidth, H = box.clientHeight;
+      const nw = pic.naturalWidth || W, nh = pic.naturalHeight || H;
+      const s = Math.max(W / nw, H / nh);
+      const over = axis === "x" ? nw * s - W : nh * s - H;
+      const size = axis === "x" ? W : H;
+      return ((A.zoom - 1) * size + A.zoom * over) / 100;
+    }
+    let drag = null;
+    box.addEventListener("pointerdown", (e) => {
+      drag = { x: e.clientX, y: e.clientY };
+      box.setPointerCapture(e.pointerId);
+      box.classList.add("dragging");
+    });
+    box.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      drag = { x: e.clientX, y: e.clientY };
+      const kx = pxPerPercent("x"), ky = pxPerPercent("y");
+      if (kx > 0.01) A.x = Math.min(100, Math.max(0, A.x - dx / kx));
+      if (ky > 0.01) A.y = Math.min(100, Math.max(0, A.y - dy / ky));
+      drawAdjust();
+    });
+    const endDrag = () => { drag = null; box.classList.remove("dragging"); };
+    box.addEventListener("pointerup", endDrag);
+    box.addEventListener("pointercancel", endDrag);
+    box.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      A.zoom = Math.min(3, Math.max(1, A.zoom * Math.exp(-e.deltaY * 0.0015)));
+      drawAdjust();
+    }, { passive: false });
+    zoomIn.addEventListener("input", () => { A.zoom = parseFloat(zoomIn.value); drawAdjust(); });
+    $("[data-reset]", adj).addEventListener("click", () => { Object.assign(A, { x: 50, y: 50, zoom: 1 }); drawAdjust(); });
+    $("[data-save]", adj).addEventListener("click", () => {
+      adj.close();
+      const body = { asset_id: A.id, x: +A.x.toFixed(2), y: +A.y.toFixed(2), zoom: +A.zoom.toFixed(3) };
+      edit(async () => (await api("POST", `${base}/crop`, body)).data, "Saving…");
     });
 
     $("#reshuffle").addEventListener("click", () =>
@@ -401,7 +482,7 @@
     if (fin) fin.addEventListener("click", finalize);
 
     document.addEventListener("keydown", (e) => {
-      if (dlg.open || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+      if (dlg.open || adj.open || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
       if (e.key === "ArrowLeft" && $("#prev")) location.href = $("#prev").href;
       if (e.key === "ArrowRight" && $("#next")) location.href = $("#next").href;
     });

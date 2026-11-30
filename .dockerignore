@@ -12,3 +12,5 @@ output
 *.pdf
 PROJECT_BRIEF.md
 .env
+tests/assets/family/photos
+tests/assets/family/portraits

@@ -17,12 +17,14 @@ from ..cache import ImageCache
 from ..client import AuthError, Immich, UnreachableError
 from ..dates import MONTHS, parse_birth
 from ..pdf import to_pdf
+from ..render import crop_style
 from ..render_double import BLEED_MM, FORMATS, render_double, render_vistaprint_images
 from ..selection import find_album_for_month
 from .config import Paths, SettingsStore
 from .jobs import JobManager
 from .state import CalendarStore, GroupStore
 
+MAX_ZOOM = 3.0
 POOL_TTL = 600  # seconds to reuse a month's cycling pool before asking Immich again
 UUID_RE = re.compile(r"^[0-9a-fA-F-]{32,36}$")
 EXPORT_RE = re.compile(
@@ -360,6 +362,42 @@ class Service:
             self.calendars.save(st)
             return self.month_view(year, month, st)
 
+    # ------------------------------------------------------------------ framing
+    @staticmethod
+    def _styled(ms, pairs):
+        """[(asset_id, src)] -> [src or (src, css)] with each photo's saved framing applied."""
+        crops = ms.get("crops", {})
+        out = []
+        for a, src in pairs:
+            c = crops.get(a)
+            out.append((src, crop_style(c["x"], c["y"], c["zoom"])) if c else src)
+        return out
+
+    def set_crop(self, year, month, asset_id, x=50.0, y=50.0, zoom=1.0):
+        """Save how a photo is framed: focus point (x, y in %) and zoom (1-3)."""
+        year, month = check_year(year), check_month(month)
+        x, y, zoom = float(x), float(y), float(zoom)
+        if not (0 <= x <= 100 and 0 <= y <= 100):
+            raise ValueError("The focus point must be between 0 and 100%")
+        if not 1 <= zoom <= MAX_ZOOM:
+            raise ValueError(f"Zoom must be between 1 and {MAX_ZOOM:g}")
+        self._not_busy(year)
+        with self._lock(year):
+            st = self._generated(year)
+            ms = st["months"][str(month)]
+            if asset_id not in ms["photo_ids"]:
+                raise NotFound("That photo is not in this month")
+            crops = ms.setdefault("crops", {})
+            if abs(x - 50) < 0.05 and abs(y - 50) < 0.05 and zoom < 1.0001:
+                crops.pop(asset_id, None)  # back to the default framing
+            else:
+                crops[asset_id] = {"x": round(x, 2), "y": round(y, 2), "zoom": round(zoom, 3)}
+                if asset_id not in ms.get("pinned", []):  # a photo you framed is one you want
+                    ms["pinned"] = ms.get("pinned", []) + [asset_id]
+            self._changed(st, ms)
+            self.calendars.save(st)
+            return self.month_view(year, month, st)
+
     # ------------------------------------------------------------------ review
     @staticmethod
     def _changed(st, ms):
@@ -483,11 +521,13 @@ class Service:
         people = self.calendars.people_from_snapshot(st)
         opts = self.calendars.options(st)
         pins = set(ms.get("pinned", []))
+        crops = ms.get("crops", {})
         return {
             "month": month, "name": MONTHS[month - 1], "source": ms["source"],
             "album": ms.get("album"), "approved": bool(ms.get("approved")),
             "photos": [{"id": a, "index": i, "url": f"/img/preview/{a}",
-                        "thumb_url": f"/img/thumb/{a}", "pinned": a in pins}
+                        "thumb_url": f"/img/thumb/{a}", "pinned": a in pins,
+                        "crop": crops.get(a)}
                        for i, a in enumerate(ms["photo_ids"])],
             "birthdays": [{"id": p["id"], "name": p["name"], "date": d.isoformat()}
                           for d, p in month_birthdays(opts.year, people, month)],
@@ -530,7 +570,8 @@ class Service:
                 blob = blob or self._cached_or_fetch("previews", ImageCache.key(a),
                                                      api and (lambda a=a: api.preview(a)))
                 if blob:
-                    photos[m].append(data_uri(blob))
+                    photos[m].append((a, data_uri(blob)))
+            photos[m] = self._styled(st["months"][str(m)], photos[m])
         return faces, photos
 
     def _render(self, st, embed, job=None):
@@ -540,7 +581,8 @@ class Service:
             faces, photos = self._embedded_images(st, people, PRINT_PX.get(opts.format), job)
         else:
             faces = {pid: f"/img/face/{pid}?v={p.get('updated') or ''}" for pid, p in people.items()}
-            photos = {m: [f"/img/preview/{a}" for a in st["months"][str(m)]["photo_ids"]]
+            photos = {m: self._styled(st["months"][str(m)],
+                                      [(a, f"/img/preview/{a}") for a in st["months"][str(m)]["photo_ids"]])
                       for m in range(1, 13)}
         return render_calendar(opts, people, faces, photos,
                                font_css=self.font_css if embed else self.preview_font_css)

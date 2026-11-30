@@ -139,7 +139,7 @@ def render(year, title, months, people_by_id, faces, monday_first, show_ages, co
         cls = f"c{n}" if 1 <= n <= 6 else "cN"
         if n:
             collage = f"<div class='collage {cls}'>" + "".join(
-                f"<img src='{src}' alt=''>" for src in photos) + "</div>"
+                photo_img(p) for p in photos) + "</div>"
         else:
             collage = "<div class='collage empty'>No photos found for this month</div>"
 
@@ -192,3 +192,26 @@ def render(year, title, months, people_by_id, faces, monday_first, show_ages, co
 
     out.append("</body></html>")
     return "".join(out)
+
+
+def crop_style(x=50.0, y=50.0, zoom=1.0):
+    """Inline CSS that frames a collage photo on a focus point, optionally zoomed in.
+
+    (x, y) is the focus point in percent of the photo; zoom >= 1 scales around it.
+    The scaled photo is clipped back to its own cell with clip-path (the insets are
+    in the image's own coordinates, before the scale), so it never spills into the
+    neighbouring photos. Works in every browser and in Chromium's PDF output.
+    """
+    x, y, zoom = float(x), float(y), float(zoom)
+    css = f"object-position:{x:g}% {y:g}%"
+    if zoom > 1.0001:
+        k = 1 - 1 / zoom
+        css += (f";transform-origin:{x:g}% {y:g}%;transform:scale({zoom:g})"
+                f";clip-path:inset({y * k:.3f}% {(100 - x) * k:.3f}% {(100 - y) * k:.3f}% {x * k:.3f}%)")
+    return css
+
+
+def photo_img(photo):
+    """A collage <img>. photo is a src string, or (src, inline_css) for an adjusted photo."""
+    src, style = (photo, "") if isinstance(photo, str) else photo
+    return f"<img src='{src}' alt=''" + (f" style='{style}'" if style else "") + ">"

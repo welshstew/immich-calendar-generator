@@ -55,13 +55,14 @@
 
     <ol class="strip" id="strip">
       {% for p in m.photos %}
-      <li class="{% if p.pinned %}pinned{% endif %}" data-id="{{ p.id }}" data-index="{{ p.index }}">
+      <li class="{% if p.pinned %}pinned{% endif %}{% if p.crop %} framed{% endif %}" data-id="{{ p.id }}" data-index="{{ p.index }}" data-crop='{{ p.crop|tojson }}'>
         <img src="{{ p.thumb_url }}" alt="Photo {{ loop.index }}" loading="lazy">
         <span class="n">{{ loop.index }}</span>
         <div class="acts">
           <button type="button" class="mini" data-cycle title="Next photo of the same person">↻ Next</button>
           <button type="button" class="mini pin{{ ' on' if p.pinned }}" data-pin title="{{ 'Unpin' if p.pinned else 'Pin: keep through reshuffles' }}">📌</button>
           <button type="button" class="mini" data-swap title="Choose from a list">⇄</button>
+          <button type="button" class="mini" data-adjust title="Move and zoom this photo">✥</button>
         </div>
       </li>
       {% else %}<li class="muted">No photos found for this month.</li>
@@ -73,6 +74,20 @@
     {% endif %}
   </section>
 </div>
+
+<dialog id="adjust" class="adjust">
+  <form method="dialog" class="picker-head">
+    <h2>Adjust photo <span class="slot"></span></h2>
+    <button class="btn small" value="cancel">Cancel</button>
+  </form>
+  <p class="muted hint">Drag to move the photo in its frame. Scroll or use the slider to zoom in on a face.</p>
+  <div class="adj-stage"><div class="adj-box"><img alt="" draggable="false"></div></div>
+  <div class="row adj-controls">
+    <label class="zoom">Zoom <input type="range" min="1" max="3" step="0.01" value="1"> <output>1.0×</output></label>
+    <button type="button" class="btn" data-reset>Reset</button>
+    <button type="button" class="btn primary" data-save>Save</button>
+  </div>
+</dialog>
 
 <dialog id="picker">
   <form method="dialog" class="picker-head">
