@@ -1,14 +1,9 @@
 {% extends "base.html" %}
+{% from "_colourbar.html" import colourbar %}
 {% block title %}Review {{ m.name }} {{ year }}{% endblock %}
 {% block main %}
 <section class="review-bar">
-  <nav class="mchips" aria-label="Months: filled when approved">
-    {% for mm in s.months %}
-    <a class="mchip{% if mm.month == m.month %} cur{% endif %}{% if mm.approved %} ok{% endif %}" data-chip="{{ mm.month }}"
-       style="--c: {{ ACCENTS[mm.month - 1] }}" {% if mm.month == m.month %}aria-current="page"{% endif %}
-       href="/calendar/{{ year }}/month/{{ mm.month }}" title="{{ mm.name }}{{ ' – approved' if mm.approved else ' – not checked yet' }}"><i></i>{{ mm.name[:3] }}</a>
-    {% endfor %}
-  </nav>
+  {{ colourbar(s, year, m.month) }}
   <div class="final-status">
     <span id="approved-count" class="muted">{{ s.approved_count }} of 12 months approved</span>
     {% if s.finalized_at %}

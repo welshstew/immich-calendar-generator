@@ -1,0 +1,10 @@
+{# The 12 months as a printer's colour bar: a swatch per month, solid once approved. #}
+{% macro colourbar(s, year, current=None) %}
+<nav class="mchips" aria-label="Months: filled when approved">
+  {% for mm in s.months %}
+  <a class="mchip{% if mm.month == current %} cur{% endif %}{% if mm.approved %} ok{% endif %}" data-chip="{{ mm.month }}"
+     style="--c: {{ ACCENTS[mm.month - 1] }}" {% if mm.month == current %}aria-current="page"{% endif %}
+     href="/calendar/{{ year }}/month/{{ mm.month }}" title="{{ mm.name }}{{ ' – approved' if mm.approved else ' – not checked yet' }}"><i></i>{{ mm.name[:3] }}</a>
+  {% endfor %}
+</nav>
+{% endmacro %}

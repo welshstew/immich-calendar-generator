@@ -3,7 +3,7 @@
 {% block main %}
 {% set ready = ai.providers %}
 <div class="head-row">
-  <h1><a href="/calendar/{{ year }}" class="back">←</a> ✨ AI enhancements <span class="muted">{{ year }}</span></h1>
+  <h1><a href="/calendar/{{ year }}" class="back" aria-label="Back to the calendar">←</a> AI enhancements <span class="muted">{{ year }}</span></h1>
   <a class="btn" href="/help/ai">Guide: providers and what they allow</a>
 </div>
 
@@ -20,11 +20,11 @@
   Cloud providers receive the photos in a set when you press Generate.</p>
 
 <section class="card" id="picker">
-  <h2>1 · Pick photos</h2>
+  <h2 class="step"><span>1</span> Pick photos</h2>
   {% set by_month = ai.photos | groupby('month') %}
   {% for month, photos in by_month %}
   <div class="ai-month">
-    <h3>{{ photos[0].month_name }}</h3>
+    <h3 style="--c: {{ ACCENTS[month - 1] }}">{{ photos[0].month_name }}</h3>
     <div class="pick-grid">
       {% for p in photos %}
       <label class="pick" data-asset="{{ p.asset }}" title="{{ p.month_name }} photo {{ loop.index }}">
@@ -39,7 +39,7 @@
 </section>
 
 <section class="card" id="new-set">
-  <h2>2 · Make a set</h2>
+  <h2 class="step"><span>2</span> Make a set</h2>
   <div class="layout" style="grid-template-columns: minmax(240px, 320px) 1fr">
     <div>
       <label>Name <input name="name" maxlength="60" placeholder="e.g. Space adventure"></label>
@@ -71,7 +71,7 @@
   </div>
 </section>
 
-<h2>3 · Sets</h2>
+<h2 class="step"><span>3</span> Sets</h2>
 {% for aiset in ai.sets %}{% set m = ai.catalogue[aiset.provider] %}
 <section class="card set" data-set="{{ aiset.id }}" data-provider="{{ aiset.provider }}" data-where="{{ m.where }}"
          data-count="{{ aiset.photos|length * aiset.variants }}" data-price="{{ m.price }}">

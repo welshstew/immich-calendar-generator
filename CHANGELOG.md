@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **New look ("print studio"):** the app is a dark slate-teal workbench with your calendar pages laid on it like paper, crop marks round the page you're reviewing, the twelve month colours as a colour bar (filled once a month is approved), each review page tinted in its month's colour, and the calendar's own fonts throughout.
+- Fixed: the AI photo picker's styles squeezed the person cards on the People page, and the AI guide's provider table ran off the page.
 - **AI enhancements (optional):** set up Google Gemini, OpenAI, Black Forest Labs FLUX Kontext or a local OpenAI-compatible image server (e.g. stable-diffusion.cpp on your own GPU) in Settings. Pick calendar photos, group them into sets with a prompt (built-in "inspired-by" ideas included), generate 1–3 versions each, and choose a version or keep the original. Chosen versions are used in previews and every export. Includes a guide to providers, costs and what they allow.
 
 ## 1.0.0
