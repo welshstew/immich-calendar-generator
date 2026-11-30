@@ -12,7 +12,7 @@
   color: var(--ink); background: var(--mat); color-scheme: dark;
 }
 /* derived from --m where it is set (the body), so they follow the page's month */
-:root, body { --m-lit: color-mix(in oklab, var(--m) 58%, white); --accent: var(--m-lit); --accent-ink: var(--paper-ink); }
+:root, body { --m-lit: color-mix(in oklab, var(--m) 48%, white); --accent: var(--m-lit); --accent-ink: var(--paper-ink); }
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background-color: var(--mat);
        /* cutting-mat grid: fine every 24px, stronger every 120px */
@@ -377,3 +377,14 @@ figure.card { margin: 0 0 18px; }
   .layout.month, .review-bar { grid-template-columns: minmax(0, 1fr); }
   .layout.month > *, .review-bar > * { min-width: 0; }
 }
+
+/* polish (interface-design checklist) */
+:root { -webkit-font-smoothing: antialiased; --line: rgb(255 255 255 / .11); }
+h1, h2, h3 { text-wrap: balance; }
+p, li, figcaption { text-wrap: pretty; }
+#approved-count, .yearpick input, .bdays b { font-variant-numeric: tabular-nums; }
+.btn, .mini, .chip { transition: transform .12s cubic-bezier(.23, 1, .32, 1), border-color .12s; }
+.btn:active:not(:disabled), .mini:active, .chip:active { transform: scale(.97); }
+.strip .mini { min-height: 32px; min-width: 32px; }
+.strip img, .cands img, .pick-grid .pick img, .variant img, .set-row > img { outline: 1px solid rgb(255 255 255 / .1); outline-offset: -1px; }
+@media (prefers-reduced-motion: reduce) { .btn, .mini, .chip { transition: none; } .btn:active, .mini:active, .chip:active { transform: none; } }
