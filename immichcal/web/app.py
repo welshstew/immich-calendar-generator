@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel
 
 from .. import __version__
+from ..ai.providers import CATALOGUE, AIError
 from ..client import AuthError, ImmichError, UnreachableError
 from .config import Paths
 from .jobs import friendly_error
@@ -53,6 +54,7 @@ class OptionsIn(BaseModel):
     album_prefix: str | None = None
     include_hidden: bool | None = None
     format: str | None = None
+    ai_enabled: bool | None = None
 
 
 class GenerateIn(BaseModel):
@@ -74,6 +76,26 @@ class ApproveIn(BaseModel):
 
 class FinalizeIn(BaseModel):
     finalized: bool = True
+
+
+class AIProviderIn(BaseModel):
+    enabled: bool | None = None
+    api_key: str | None = None
+    model: str | None = None
+    base_url: str | None = None
+
+
+class AISetIn(BaseModel):
+    name: str | None = None
+    prompt: str | None = None
+    provider: str | None = None
+    photos: list[str] | None = None
+    variants: int | None = None
+
+
+class AIChooseIn(BaseModel):
+    asset_id: str
+    variant_id: str | None = None
 
 
 class CropIn(BaseModel):
@@ -128,6 +150,10 @@ def create_app(service: Service | None = None) -> FastAPI:
     @app.exception_handler(ImmichError)
     async def _immich(_r: Request, e: ImmichError):
         return err(502, str(e), "immich_error")
+
+    @app.exception_handler(AIError)
+    async def _ai(_r: Request, e: AIError):
+        return err(422 if e.refused else 502, str(e), "ai_refused" if e.refused else "ai_error")
 
     @app.exception_handler(NotFound)
     async def _nf(_r: Request, e: NotFound):
@@ -255,6 +281,51 @@ def create_app(service: Service | None = None) -> FastAPI:
     @app.post("/api/calendars/{year}/finalize")
     def finalize(year: int, body: FinalizeIn | None = None):
         return svc.finalize(year, (body or FinalizeIn()).finalized)
+
+    # -- AI enhancements --------------------------------------------------- #
+    @app.get("/api/ai/providers")
+    def ai_providers():
+        return {"providers": svc.settings.ai_public(), "catalogue": CATALOGUE}
+
+    @app.put("/api/ai/providers/{name}")
+    def save_ai_provider(name: str, body: AIProviderIn):
+        return svc.settings.save_ai(name, body.enabled, body.api_key, body.model, body.base_url)
+
+    @app.post("/api/ai/providers/{name}/test")
+    def test_ai_provider(name: str):
+        return svc.test_ai_provider(name)
+
+    @app.get("/api/calendars/{year}/ai")
+    def ai_overview(year: int):
+        return svc.ai_overview(year)
+
+    @app.post("/api/calendars/{year}/ai/sets")
+    def ai_create_set(year: int, body: AISetIn):
+        return svc.create_ai_set(year, body.name, body.prompt, body.provider, body.photos,
+                                 body.variants or 2)
+
+    @app.put("/api/calendars/{year}/ai/sets/{set_id}")
+    def ai_update_set(year: int, set_id: str, body: AISetIn):
+        return svc.update_ai_set(year, set_id, **body.model_dump(exclude_unset=True))
+
+    @app.delete("/api/calendars/{year}/ai/sets/{set_id}")
+    def ai_delete_set(year: int, set_id: str):
+        svc.delete_ai_set(year, set_id)
+        return {"ok": True}
+
+    @app.post("/api/calendars/{year}/ai/sets/{set_id}/generate")
+    def ai_generate(year: int, set_id: str):
+        job, started = svc.start_ai_generate(year, set_id)
+        return JSONResponse(job.to_dict(), status_code=202 if started else 409)
+
+    @app.post("/api/calendars/{year}/ai/choose")
+    def ai_choose(year: int, body: AIChooseIn):
+        return svc.choose_variant(year, body.asset_id, body.variant_id)
+
+    @app.get("/img/ai/{year}/{vid}")
+    def ai_image(year: int, vid: str, size: str = "preview"):
+        blob, ctype = svc.ai_variant_image(year, vid, 320 if size == "thumb" else 1440)
+        return Response(blob, media_type=ctype, headers={"Cache-Control": "private, max-age=86400"})
 
     # -- previews ---------------------------------------------------------- #
     @app.get("/calendars/{year}/preview", response_class=HTMLResponse)

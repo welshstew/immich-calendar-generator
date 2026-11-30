@@ -51,13 +51,14 @@
         {% if m.approved %}✓ Approved (undo){% else %}✓ Looks good{% if m.month < 12 %} → {{ MONTHS[m.month] }}{% endif %}{% endif %}
       </button>
       <button class="btn" id="reshuffle">🔀 Reshuffle all</button>
+      {% if s.options.ai_enabled %}<a class="btn" href="/calendar/{{ year }}/ai">✨ AI</a>{% endif %}
     </div>
 
     <ol class="strip" id="strip">
       {% for p in m.photos %}
       <li class="{% if p.pinned %}pinned{% endif %}{% if p.crop %} framed{% endif %}" data-id="{{ p.id }}" data-index="{{ p.index }}" data-crop='{{ p.crop|tojson }}'>
         <img src="{{ p.thumb_url }}" alt="Photo {{ loop.index }}" loading="lazy">
-        <span class="n">{{ loop.index }}</span>
+        <span class="n">{{ loop.index }}{% if p.ai %} ✨{% endif %}</span>
         <div class="acts">
           <button type="button" class="mini" data-cycle title="Next photo of the same person">↻ Next</button>
           <button type="button" class="mini pin{{ ' on' if p.pinned }}" data-pin title="{{ 'Unpin' if p.pinned else 'Pin: keep through reshuffles' }}">📌</button>

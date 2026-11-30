@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}AI guide{% endblock %}
+{% block main %}
+<h1>AI enhancements: guide</h1>
+<p class="narrow">AI image services can take a photo from your calendar and change it: add a friendly robot beside the
+  kids, put the family in a wizard school, repaint a picture as a watercolour. This page explains how to set it up,
+  which service to use, and what each one will and won't do.</p>
+
+<figure class="card narrow" style="padding: 10px">
+  <img src="/static/ai-example.jpg" alt="Before and after: a beach photo, then the same photo with a robot, a drone and a starry sky added" style="width: 100%; border-radius: 6px">
+  <figcaption class="muted small" style="margin-top: 6px">Before and after, made with Google Gemini from the prompt preset
+    <i>Space adventure</i>. The face is unchanged; the robot and drone are original designs. (Fictional, AI-generated person.)</figcaption>
+</figure>
+
+<h2>Setting it up</h2>
+<ol class="narrow">
+  <li><b>Settings → AI image providers:</b> switch on a provider and paste its API key (or, for a local server, its address). Click <b>Test</b>.</li>
+  <li><b>Calendar → options:</b> tick <b>Use AI enhancements</b>, then open <b>✨ AI</b>.</li>
+  <li><b>Pick photos</b> from the calendar and <b>create a set</b>: give it a name, a provider and a prompt describing the change (or start from an idea such as <i>Space adventure</i>).</li>
+  <li><b>Generate.</b> Each photo gets one to three new versions. Cloud services are asked first: you'll see how many photos go where and roughly what it costs.</li>
+  <li><b>Choose</b> a version for each photo, or keep the original. Your choice is used in the preview and every export. Changing it un-approves that month, so check it again before finalising.</li>
+</ol>
+
+<h2>Which provider?</h2>
+<table class="exports help-table">
+  <thead><tr><th>Provider</th><th>Runs</th><th>Cost per image</th><th>Good at</th><th>Notes</th></tr></thead>
+  <tbody>
+  {% for name, m in catalogue.items() %}
+  <tr><td><b>{{ m.label }}</b></td><td>{{ 'Your server' if m.where == 'local' else 'Cloud' }}</td>
+      <td>{{ 'Free' if m.price == 0 else 'about $%.2f' % m.price }}</td>
+      <td>{% if name == 'gemini' %}Keeping people recognisable; natural edits{% elif name == 'openai' %}Following detailed instructions{% elif name == 'flux' %}Editing one part of a photo and leaving the rest{% else %}Privacy: nothing leaves home{% endif %}</td>
+      <td class="small">{{ m.notes }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="muted small narrow">Prices are rough list prices for a single edit at about 2K resolution (Nov 2026); check each provider before you rely on them.
+  A calendar with 13 photos × 2 versions is about 26 images.</p>
+
+<h2>What they allow</h2>
+<table class="exports help-table">
+  <thead><tr><th></th><th>Cloud services (Gemini, OpenAI, FLUX)</th><th>Local server</th></tr></thead>
+  <tbody>
+    <tr><td><b>Film, TV and game characters by name</b><br><span class="muted small">"Darth Vader", "Elsa", "Mickey Mouse"</span></td>
+        <td>Usually <b>refused</b>. In an August 2026 test of 848 images, services refused named characters 42–92% of the time, and the same request can work once and fail the next.
+            Close descriptions get refused too: our own test asking Gemini for "a gold protocol droid and a small round astromech" was blocked as <i>prohibited content</i>.</td>
+        <td>Not filtered, but copyright still applies to what you print and share.</td></tr>
+    <tr><td><b>An original look "in the style of" a genre</b><br><span class="muted small">a retro robot, a wizard school, an 80s rock tour</span></td>
+        <td><b>Works.</b> Describe the feel, costumes and setting in your own words; this is what the built-in ideas do.</td>
+        <td>Works.</td></tr>
+    <tr><td><b>Real celebrities</b><br><span class="muted small">adding a famous singer to a family photo</span></td>
+        <td><b>Don't.</b> It makes a fake photo of a real person; services restrict it and results are unreliable.</td>
+        <td><b>Don't</b>, for the same reason.</td></tr>
+    <tr><td><b>Your own family, including children</b></td>
+        <td>Ordinary family edits are fine, but the photos are sent to the provider. Read their data-use terms first.</td>
+        <td>Photos stay on your server.</td></tr>
+    <tr><td><b>Printing</b></td>
+        <td colspan="2">Online printers can refuse artwork that copies characters or brands. Original "inspired-by" designs avoid that.</td></tr>
+    <tr><td><b>Marks in the image</b></td>
+        <td>Google adds an invisible SynthID watermark; OpenAI images carry a C2PA content credential in their metadata.</td>
+        <td>Depends on the model.</td></tr>
+  </tbody>
+</table>
+
+<p class="narrow"><b>Check every result.</b> Even with an original prompt, results can drift towards a famous look: in our test,
+  a "magical school" prompt produced a candle-lit hall and red-and-gold scarves that strongly recall a well-known film series.
+  Look at each version before you print or share it.</p>
+
+<h2>Prompt tips</h2>
+<ul class="narrow">
+  <li>Say what to add or change, then <b>"Keep every face exactly the same"</b>. It noticeably helps keep people recognisable.</li>
+  <li>Describe things in your own words instead of naming characters: "a friendly retro silver robot with round glowing eyes", not a film robot's name.</li>
+  <li>Group photos that suit the same idea into one set (all the beach photos, all the Christmas ones) so the calendar looks consistent.</li>
+  <li>Make two or three versions and pick the best; results vary from one run to the next.</li>
+  <li>If a request is declined, the set shows which photos failed. Reword the prompt and generate again.</li>
+</ul>
+
+<h2>Running a model on your own server</h2>
+<p class="narrow">Choose <b>Local server (OpenAI-compatible)</b> and enter its address. Anything that offers the OpenAI
+  <code>/v1/images/edits</code> API works, for example <a href="https://github.com/leejet/stable-diffusion.cpp">stable-diffusion.cpp</a>'s
+  <code>sd-server</code> (it can use AMD cards through Vulkan, such as an RX 5700 XT), LocalAI or Unsloth. Expect a few minutes
+  per photo on an 8 GB card; the app sends photos at 1024 px for local servers to keep memory use down.</p>
+{% endblock %}

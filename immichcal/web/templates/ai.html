@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}AI enhancements {{ year }}{% endblock %}
+{% block main %}
+{% set ready = ai.providers %}
+<div class="head-row">
+  <h1><a href="/calendar/{{ year }}" class="back">←</a> ✨ AI enhancements <span class="muted">{{ year }}</span></h1>
+  <a class="btn" href="/help/ai">Guide: providers and what they allow</a>
+</div>
+
+{% if not ai.enabled %}
+<div class="banner warn">AI enhancements are off for this calendar. Tick <b>Use AI enhancements</b> in the
+  <a href="/calendar/{{ year }}">calendar options</a> to use AI versions of photos (you can still prepare sets here).</div>
+{% endif %}
+{% if not ready %}
+<div class="banner warn">No AI provider is set up yet. Add one in <a href="/settings">Settings → AI image providers</a>.</div>
+{% endif %}
+
+<p class="muted narrow">Pick photos from your calendar, group them into a <b>set</b>, describe the change, and generate
+  new versions. You then choose, photo by photo, whether the calendar uses a new version or the original.
+  Cloud providers receive the photos in a set when you press Generate.</p>
+
+<section class="card" id="picker">
+  <h2>1 · Pick photos</h2>
+  {% set by_month = ai.photos | groupby('month') %}
+  {% for month, photos in by_month %}
+  <div class="ai-month">
+    <h3>{{ photos[0].month_name }}</h3>
+    <div class="pick-grid">
+      {% for p in photos %}
+      <label class="pick" data-asset="{{ p.asset }}" title="{{ p.month_name }} photo {{ loop.index }}">
+        <input type="checkbox" value="{{ p.asset }}">
+        <img src="{{ p.thumb_url }}" alt="" loading="lazy">
+        {% if p.chosen %}<span class="tag">✨ AI</span>{% elif p.sets %}<span class="tag">in a set</span>{% endif %}
+      </label>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</section>
+
+<section class="card" id="new-set">
+  <h2>2 · Make a set</h2>
+  <div class="layout" style="grid-template-columns: minmax(240px, 320px) 1fr">
+    <div>
+      <label>Name <input name="name" maxlength="60" placeholder="e.g. Space adventure"></label>
+      <label>Provider
+        <select name="provider">
+          {% for n in ready %}{% set m = ai.catalogue[n] %}
+          <option value="{{ n }}">{{ m.label }}{{ ' (free, local)' if m.price == 0 else ' (~$%.2f/image)' % m.price }}</option>
+          {% else %}<option value="">No provider set up</option>{% endfor %}
+        </select></label>
+      <label>Versions of each photo
+        <select name="variants"><option>1</option><option selected>2</option><option>3</option></select></label>
+    </div>
+    <div>
+      <label>Prompt: describe the change
+        <textarea name="prompt" maxlength="2000" placeholder="Add a friendly robot standing beside the people. Keep every face exactly the same."></textarea></label>
+      <div class="presets">
+        <span class="muted small">Ideas:</span>
+        {% for p in ai.presets %}<button type="button" class="chip" data-preset="{{ loop.index0 }}">{{ p.name }}</button>{% endfor %}
+      </div>
+      <p class="muted small">Describe an <i>original</i> look rather than naming film or TV characters or real celebrities:
+        services refuse those, and printers may too. Ending with "keep every face exactly the same" helps keep people recognisable.</p>
+    </div>
+  </div>
+  <div class="sticky-bar">
+    <span id="sel-count" class="muted">No photos selected</span>
+    <span id="estimate" class="muted"></span>
+    <button class="btn" type="button" id="clear-sel">Clear selection</button>
+    <button class="btn primary" type="button" id="create-set" {% if not ready %}disabled{% endif %}>Create set</button>
+  </div>
+</section>
+
+<h2>3 · Sets</h2>
+{% for aiset in ai.sets %}{% set m = ai.catalogue[aiset.provider] %}
+<section class="card set" data-set="{{ aiset.id }}" data-provider="{{ aiset.provider }}" data-where="{{ m.where }}"
+         data-count="{{ aiset.photos|length * aiset.variants }}" data-price="{{ m.price }}">
+  <div class="set-head">
+    <h3>{{ aiset.name }} <span class="muted small">· {{ m.label }} · {{ aiset.photos|length }} photo{{ '' if aiset.photos|length == 1 else 's' }}
+      × {{ aiset.variants }} version{{ '' if aiset.variants == 1 else 's' }}{% if m.price %} · about ${{ '%.2f' % (aiset.photos|length * aiset.variants * m.price) }}{% endif %}</span></h3>
+    <div class="row" style="margin: 0">
+      <button class="btn primary" type="button" data-generate {% if aiset.provider not in ready %}disabled title="Set up {{ m.label }} in Settings"{% endif %}>
+        {{ 'Generate again' if ai.variants and aiset.photos|select('in', ai.variants)|list else 'Generate' }}</button>
+      <button class="btn" type="button" data-delete>Delete set</button>
+    </div>
+  </div>
+  <label>Prompt <textarea data-prompt maxlength="2000">{{ aiset.prompt }}</textarea></label>
+  <div class="row"><button class="btn small" type="button" data-save-prompt>Save prompt</button></div>
+  <div class="progress" hidden><div class="bar"><span></span></div><p class="msg"></p></div>
+  {% for a in aiset.photos %}
+  <div class="set-row" data-asset="{{ a }}">
+    <img src="/img/thumb/{{ a }}" alt="Original">
+    <div>
+      <div class="variants">
+        <button type="button" class="variant {{ '' if ai.chosen.get(a) else 'chosen' }}" data-choose="">
+          <img src="/img/thumb/{{ a }}" alt=""><span>Original</span></button>
+        {% for v in ai.variants.get(a, []) if v.set == aiset.id %}
+        <button type="button" class="variant {{ 'chosen' if ai.chosen.get(a) == v.id else '' }}" data-choose="{{ v.id }}"
+                title="{{ v.provider }} · {{ v.model }} · {{ v.created.replace('T', ' ') }}">
+          <img src="{{ v.url }}?size=thumb" alt="" loading="lazy"><span>Version {{ loop.index }}</span></button>
+        {% endfor %}
+      </div>
+      {% if aiset.errors.get(a) %}<p class="err-text">{{ aiset.errors[a] }}</p>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</section>
+{% else %}
+<p class="muted">No sets yet. Pick some photos above, write a prompt and press <b>Create set</b>.</p>
+{% endfor %}
+{% endblock %}
+{% block script %}<script>Pages.ai({{ ai.presets|tojson }}, {{ ai.catalogue|tojson }});</script>{% endblock %}

@@ -13,6 +13,7 @@ from fastapi.templating import Jinja2Templates
 from .. import __version__
 from ..client import ImmichError
 from ..dates import MONTHS
+from ..ai.providers import CATALOGUE
 from ..render_double import FORMATS
 from .jobs import friendly_error
 from .service import NotConfigured, check_month, check_year
@@ -54,7 +55,8 @@ def register_pages(app, svc):
 
     @app.get("/settings", response_class=HTMLResponse, include_in_schema=False)
     def settings_page(request: Request):
-        return page(request, "settings.html", "settings", settings=svc.settings.public())
+        return page(request, "settings.html", "settings", settings=svc.settings.public(),
+                    ai=svc.settings.ai_public(), catalogue=CATALOGUE)
 
     @app.get("/people", response_class=HTMLResponse, include_in_schema=False)
     def people_page(request: Request, year: int | None = None):
@@ -102,6 +104,19 @@ def register_pages(app, svc):
         return page(request, "month.html", "calendar", year=year, s=summary,
                     m=summary["months"][month - 1], page_index=month - 1 + offset,
                     frame_w=fw, frame_h=fh)
+
+    @app.get("/calendar/{year}/ai", response_class=HTMLResponse, include_in_schema=False)
+    def ai_page(request: Request, year: int):
+        year = check_year(year)
+        summary = svc.summary(year)
+        if not summary["generated_at"]:
+            return RedirectResponse(f"/calendar/{year}", status_code=303)
+        return page(request, "ai.html", "calendar", year=year, s=summary, ai=svc.ai_overview(year),
+                    providers=svc.settings.ai_public())
+
+    @app.get("/help/ai", response_class=HTMLResponse, include_in_schema=False)
+    def ai_help(request: Request):
+        return page(request, "help_ai.html", "settings", catalogue=CATALOGUE)
 
     @app.get("/exports", response_class=HTMLResponse, include_in_schema=False)
     def exports_page(request: Request, year: int | None = None):

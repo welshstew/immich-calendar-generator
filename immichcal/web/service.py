@@ -20,6 +20,7 @@ from ..pdf import to_pdf
 from ..render import crop_style
 from ..render_double import BLEED_MM, FORMATS, render_double, render_vistaprint_images
 from ..selection import find_album_for_month
+from .ai import AIMixin
 from .config import Paths, SettingsStore
 from .jobs import JobManager
 from .state import CalendarStore, GroupStore
@@ -87,7 +88,7 @@ def keep_pin_positions(old_ids, pinned, new_ids):
     return out[:target]
 
 
-class Service:
+class Service(AIMixin):
     def __init__(self, paths: Paths, environ=None, font_css=None, preview_font_css=None,
                  timeout=30):
         self.paths = paths
@@ -182,7 +183,8 @@ class Service:
                 if values["format"] not in ("a4", *FORMATS):
                     raise ValueError("Format must be a4, a4-double or a3-double")
                 o["format"] = values["format"]
-            for b in ("monday_first", "show_ages", "cover", "favourites_first", "include_hidden"):
+            for b in ("monday_first", "show_ages", "cover", "favourites_first", "include_hidden",
+                      "ai_enabled"):
                 if b in values:
                     o[b] = bool(values[b])
             if "album_prefix" in values:
@@ -522,12 +524,15 @@ class Service:
         opts = self.calendars.options(st)
         pins = set(ms.get("pinned", []))
         crops = ms.get("crops", {})
+        chosen = self.chosen_variants(st)
         return {
             "month": month, "name": MONTHS[month - 1], "source": ms["source"],
             "album": ms.get("album"), "approved": bool(ms.get("approved")),
-            "photos": [{"id": a, "index": i, "url": f"/img/preview/{a}",
-                        "thumb_url": f"/img/thumb/{a}", "pinned": a in pins,
-                        "crop": crops.get(a)}
+            "photos": [{"id": a, "index": i,
+                        "url": f"/img/ai/{year}/{chosen[a]}" if a in chosen else f"/img/preview/{a}",
+                        "thumb_url": (f"/img/ai/{year}/{chosen[a]}?size=thumb" if a in chosen
+                                      else f"/img/thumb/{a}"),
+                        "pinned": a in pins, "crop": crops.get(a), "ai": chosen.get(a)}
                        for i, a in enumerate(ms["photo_ids"])],
             "birthdays": [{"id": p["id"], "name": p["name"], "date": d.isoformat()}
                           for d, p in month_birthdays(opts.year, people, month)],
@@ -548,6 +553,7 @@ class Service:
     def _embedded_images(self, st, people, print_px=None, job=None):
         """Faces and photos as data URIs. print_px: use full-size photos scaled to that size."""
         api = self._api_or_none()
+        chosen = self.chosen_variants(st)
         faces = {}
         for pid, p in people.items():
             blob = self._cached_or_fetch("faces", ImageCache.key(pid, p.get("updated")),
@@ -561,6 +567,10 @@ class Service:
             for i, a in enumerate(ids, 1):
                 if job:
                     job.update(f"Preparing {MONTHS[m-1]} photos… {i}/{len(ids)}", i, len(ids))
+                if a in chosen:
+                    photos[m].append((a, data_uri(self.ai_variant_image(
+                        st["year"], chosen[a], print_px or 1440))))
+                    continue
                 if print_px:
                     blob = self._cached_or_fetch(
                         f"print{print_px}", ImageCache.key(a),
@@ -581,8 +591,10 @@ class Service:
             faces, photos = self._embedded_images(st, people, PRINT_PX.get(opts.format), job)
         else:
             faces = {pid: f"/img/face/{pid}?v={p.get('updated') or ''}" for pid, p in people.items()}
+            chosen = self.chosen_variants(st)
             photos = {m: self._styled(st["months"][str(m)],
-                                      [(a, f"/img/preview/{a}") for a in st["months"][str(m)]["photo_ids"]])
+                                      [(a, f"/img/ai/{st['year']}/{chosen[a]}" if a in chosen
+                                        else f"/img/preview/{a}") for a in st["months"][str(m)]["photo_ids"]])
                       for m in range(1, 13)}
         return render_calendar(opts, people, faces, photos,
                                font_css=self.font_css if embed else self.preview_font_css)
