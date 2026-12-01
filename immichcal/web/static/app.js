@@ -280,10 +280,35 @@
       cover: form.cover.checked,
       favourites_first: form.favourites_first.checked,
       album_prefix: form.album_prefix.value.trim(),
+      filler: form.filler.value,
+      filler_album: form.filler.value === "album" ? form.filler_album.value : null,
       format: form.format.value,
       ai_enabled: form.ai_enabled.checked,
     });
     const saveOptions = () => api("PUT", `/api/calendars/${YEAR}/options`, optionValues());
+
+    // "Months without birthdays": the album picker shows (and loads) only for "album".
+    let albumsLoaded = false;
+    const loadAlbums = async () => {
+      if (albumsLoaded) return;
+      const sel = form.filler_album, current = sel.dataset.current;
+      try {
+        const { data } = await api("GET", "/api/albums");
+        sel.innerHTML = "";
+        sel.append(new Option("Choose an album…", ""));
+        data.albums.forEach((a) => sel.append(new Option(`${a.name} (${a.count})`, a.id, false, a.id === current)));
+        albumsLoaded = true;
+      } catch (err) {
+        toast(err.message, "error");
+      }
+    };
+    const showAlbumRow = () => {
+      const on = form.filler.value === "album";
+      $("#filler-album-row").hidden = !on;
+      if (on) loadAlbums();
+    };
+    form.filler.addEventListener("change", showAlbumRow);
+    showAlbumRow();
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       busy($("button[type=submit]", form), async () => {
@@ -560,7 +585,7 @@
       }
       const tabs = $(".tabs", dlg);
       tabs.innerHTML = "";
-      if (data.source === "people") {
+      if (data.source === "people" || data.source === "featured") {
         data.people.forEach((p) => {
           const b = document.createElement("button");
           b.type = "button";
@@ -572,6 +597,7 @@
       }
       $(".hint", dlg).textContent =
         data.source === "people" ? "Photos of this birthday person, favourites first. Click one to use it (it will be pinned)."
+        : data.source === "featured" ? "Photos of the people this month features, favourites first. Click one to use it (it will be pinned)."
         : data.source === "album" ? "Photos from this month's album. Click one to use it."
         : "Favourites. Click one to use it.";
       ul.innerHTML = "";

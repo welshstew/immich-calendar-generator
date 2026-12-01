@@ -61,6 +61,8 @@ class OptionsIn(BaseModel):
     cover: bool | None = None
     favourites_first: bool | None = None
     album_prefix: str | None = None
+    filler: str | None = None
+    filler_album: str | None = None
     format: str | None = None
     ai_enabled: bool | None = None
 
@@ -245,6 +247,10 @@ def create_app(service: Service | None = None) -> FastAPI:
     @app.get("/api/calendars/{year}")
     def calendar_summary(year: int):
         return svc.summary(year)
+
+    @app.get("/api/albums")
+    def albums():
+        return {"albums": svc.albums()}
 
     @app.put("/api/calendars/{year}/options")
     def options(year: int, body: OptionsIn):

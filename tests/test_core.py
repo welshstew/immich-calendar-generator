@@ -9,7 +9,8 @@ import pytest
 from conftest import ROOT
 from mock_immich import API_KEY, MockImmich
 
-from immichcal.builder import (Options, fetch_faces, fetch_photos, load_people, month_birthdays,
+from immichcal.builder import (Options, featured_people, fetch_faces, fetch_photos, filler_months,
+                               load_people, month_birthdays,
                                plan_month, render_calendar)
 from immichcal.cache import ImageCache
 from immichcal.client import AuthError, Immich, UnreachableError
@@ -90,6 +91,65 @@ def test_month_without_birthdays_uses_favourites(api, mock):
     plan = plan_month(api, 4, people, Options(year=YEAR), api.albums(), random.Random(1))
     assert plan["source"] == "filler" and len(plan["photo_ids"]) == 6
     assert all(mock.world.by_id[i]["isFavorite"] for i in plan["photo_ids"])
+
+
+def test_filler_months_feature_the_calendars_people(api, mock):
+    people, _ = load_people(api)
+    opts, albums = Options(year=YEAR, filler="people"), api.albums()
+    months = filler_months(opts, people, albums)
+    assert months == [1, 4, 5, 6, 7, 9, 10, 11]          # no birthdays and no album
+    featured = featured_people(opts, people, albums)
+    assert set(featured) == set(months)
+    # Everyone on the calendar turns up, as evenly as 5 people over 8 months allows.
+    counts = {pid: sum(pid in f for f in featured.values()) for pid in people}
+    assert len(people) == 5 and sorted(counts.values()) == [1, 1, 2, 2, 2]
+    for m in months:
+        plan = plan_month(api, m, people, opts, albums, random.Random(m))
+        assert plan["source"] == "featured" and plan["featured"] == featured[m]
+        assert plan["celebrants"] == [] and len(plan["photo_ids"]) == opts.photos
+        shown = {p["id"] for i in plan["photo_ids"] for p in mock.world.by_id[i]["people"]}
+        assert set(plan["featured"]) <= shown
+    # Who a month features doesn't depend on the month's shuffle, so reshuffles keep it.
+    again = plan_month(api, 4, people, opts, albums, random.Random("other"))
+    assert again["featured"] == featured[4]
+
+
+def test_featured_people_top_up_with_favourites(api, mock, by_name):
+    people, _ = load_people(api)
+    opts, albums = Options(year=YEAR, filler="people", photos=10), api.albums()
+    # A month featuring one person with only 8 solo photos (not Alice or Bob, who share groups).
+    solo = {by_name[n]["id"] for n in ("Carol Jones", "Dan Brown", "Eve Brown")}
+    month = next(m for m, f in featured_people(opts, people, albums).items()
+                 if len(f) == 1 and f[0] in solo)
+    plan = plan_month(api, month, people, opts, albums, random.Random(1))
+    assert len(plan["photo_ids"]) == 10 and len(set(plan["photo_ids"])) == 10
+    assert any(mock.world.by_id[i]["isFavorite"] and not mock.world.by_id[i]["people"]
+               for i in plan["photo_ids"])
+
+
+def test_filler_album_is_shared_out_between_months(api, mock):
+    people, _ = load_people(api)
+    album = next(a for a in mock.world.albums if a["albumName"] == "Favourite places")
+    opts, albums = Options(year=YEAR, filler="album", filler_album=album["id"], photos=2), api.albums()
+    in_album = {a["id"] for a in album["_assets"]}
+    seen = []
+    for m in filler_months(opts, people, albums):
+        plan = plan_month(api, m, people, opts, albums, random.Random(m))
+        assert plan["source"] == "album" and plan["album"] == "Favourite places"
+        assert set(plan["photo_ids"]) <= in_album
+        seen += plan["photo_ids"]
+    assert len(seen) == len(set(seen))                 # 8 months x 2 photos, no repeats
+    # Birthday months are unaffected.
+    assert plan_month(api, 3, people, opts, albums, random.Random(1))["source"] == "people"
+
+
+def test_filler_falls_back_to_favourites(api, mock):
+    people, _ = load_people(api)
+    for opts in (Options(year=YEAR, filler="album", filler_album="missing-album"),
+                 Options(year=YEAR, filler="favourites")):
+        plan = plan_month(api, 4, people, opts, api.albums(), random.Random(1))
+        assert plan["source"] == "filler"
+        assert all(mock.world.by_id[i]["isFavorite"] for i in plan["photo_ids"])
 
 
 @pytest.mark.parametrize("legacy", [False, True])

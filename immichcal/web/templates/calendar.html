@@ -26,7 +26,7 @@
     {% if p.month %}<a href="/calendar/{{ year }}/month/{{ p.month }}" class="thumb">{% if p.info.approved %}<span class="ok-tick" title="Approved">{{ icon("check", "Approved") }}</span>{% endif %}{% else %}<span class="thumb">{% endif %}
       <span class="frame" data-w="{{ frame_w }}" style="aspect-ratio: {{ frame_w }} / {{ frame_h }}"><iframe style="width: {{ frame_w }}px; height: {{ frame_h }}px" src="/calendars/{{ year }}/page/{{ p.index }}?bare=1" loading="lazy" tabindex="-1" title="{{ p.label }}"></iframe></span>
       <span class="label">{{ p.label }}
-        {% if p.info %}<small>{% if p.info.source == 'album' %}album{% elif p.info.source == 'people' %}{{ p.info.birthdays|length }} birthday{{ '' if p.info.birthdays|length == 1 else 's' }}{% else %}favourites{% endif %}{% set np = p.info.photos|selectattr('pinned')|list|length %}{% if np %}<span class="pins">{{ icon("pin", "pinned") }}{{ np }}</span>{% endif %}</small>{% endif %}
+        {% if p.info %}<small>{% if p.info.source == 'album' %}album{% elif p.info.source == 'people' %}{{ p.info.birthdays|length }} birthday{{ '' if p.info.birthdays|length == 1 else 's' }}{% elif p.info.source == 'featured' %}featuring {{ p.info.featured|length }}{% else %}favourites{% endif %}{% set np = p.info.photos|selectattr('pinned')|list|length %}{% if np %}<span class="pins">{{ icon("pin", "pinned") }}{{ np }}</span>{% endif %}</small>{% endif %}
       </span>
     {% if p.month %}</a>{% else %}</span>{% endif %}
   </li>
@@ -95,6 +95,16 @@
   <label class="check"><input type="checkbox" name="favourites_first" {% if o.favourites_first %}checked{% endif %}> Prefer favourite photos</label>
   <label class="check"><input type="checkbox" name="ai_enabled" {% if o.ai_enabled %}checked{% endif %}> Use AI enhancements
     {% if s.generated_at %}<a href="/calendar/{{ year }}/ai">{{ icon("sparkle") }} open</a>{% endif %}</label>
+  <label>Months without birthdays
+    <select name="filler">
+      {% for k, label in fillers.items() %}<option value="{{ k }}" {% if (o.filler or 'favourites') == k %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <small>"People on the calendar" shares everyone out across those months, so each month features someone different.</small></label>
+  <label id="filler-album-row" {% if (o.filler or 'favourites') != 'album' %}hidden{% endif %}>Album for those months
+    <select name="filler_album" data-current="{{ o.filler_album or '' }}">
+      <option value="{{ o.filler_album or '' }}">{{ 'Loading albums…' if o.filler_album else 'Choose an album…' }}</option>
+    </select>
+    <small>Its photos are split between the months, so none repeat.</small></label>
   <label>Album prefix
     <input name="album_prefix" value="{{ o.album_prefix or '' }}" placeholder="Calendar {{ year }}">
     <small>An Immich album called "<i>{{ o.album_prefix or ('Calendar ' ~ year) }} - March</i>" supplies March's photos.</small>

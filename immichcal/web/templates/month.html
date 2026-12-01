@@ -38,6 +38,7 @@
     <p class="muted">
       {% if m.source == 'album' %}From the Immich album "{{ m.album }}".
       {% elif m.source == 'people' %}Photos of {{ m.birthdays|map(attribute='name')|join(', ') }}.
+      {% elif m.source == 'featured' %}No birthdays this month, so it features {{ m.featured|map(attribute='name')|join(', ') }}.
       {% else %}No birthdays this month, so these are favourites.{% endif %}
       Photos you cycle, swap or pin {{ icon("pin", "(pin)") }} stay put when you reshuffle.
     </p>

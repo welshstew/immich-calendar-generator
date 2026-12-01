@@ -9,14 +9,22 @@ without re-downloading everything.
 from __future__ import annotations
 
 import base64
+import random
 from dataclasses import asdict, dataclass
 
 from .cache import ImageCache
 from .dates import birthday_in, parse_birth
 from .render import render
 from .render_double import FORMATS, render_double
-from .selection import (find_album_for_month, pick_album_photos, pick_filler_photos,
-                        pick_month_photos)
+from .selection import (deal, find_album_for_month, pick_album_photos, pick_featured_photos,
+                        pick_filler_photos, pick_month_photos, pick_shared_album_photos)
+
+# What months without birthdays (and without their own album) show.
+FILLERS = {
+    "people": "Photos of the people on the calendar",
+    "favourites": "Favourite photos",
+    "album": "Photos from an album",
+}
 
 
 @dataclass
@@ -31,6 +39,8 @@ class Options:
     album_prefix: str | None = None  # None means "Calendar <year>"
     include_hidden: bool = False  # CLI only (--include-hidden); the web app never includes them
     format: str = "a4"  # "a4" (portrait, one page per month), "a4-double", "a3-double"
+    filler: str = "favourites"  # months with no birthdays: see FILLERS
+    filler_album: str | None = None  # album id when filler == "album"
 
     @property
     def prefix(self):
@@ -94,11 +104,41 @@ def photo_count(opts, celebrants):
 # --------------------------------------------------------------------------- #
 # Planning (asset ids only)
 # --------------------------------------------------------------------------- #
+def filler_months(opts, people, albums):
+    """Months with no birthdays and no album of their own, in order."""
+    return [m for m in range(1, 13)
+            if not month_birthdays(opts.year, people, m)
+            and not find_album_for_month(albums, opts.prefix, m)]
+
+
+def featured_people(opts, people, albums):
+    """{filler month: [person ids]} when filler months show the calendar's people.
+
+    The people are dealt across the filler months so everyone turns up somewhere. The deal
+    depends only on the year and who is on the calendar, so reshuffling one month never
+    changes who another month features."""
+    if opts.filler != "people" or not people:
+        return {}
+    months = filler_months(opts, people, albums)
+    if not months:
+        return {}
+    order = sorted(people.values(), key=lambda p: (p["name"].casefold(), p["id"]))
+    hands = deal([p["id"] for p in order], len(months), random.Random(f"{opts.year}:featured"))
+    return dict(zip(months, hands))
+
+
+def _filler_album(opts, albums):
+    if opts.filler != "album" or not opts.filler_album:
+        return None
+    return next((a for a in albums if a.get("id") == opts.filler_album), None)
+
+
 def plan_month(api, month, people, opts, albums, rng, pinned=()):
     """Choose a month's photos. Returns a dict describing the month."""
     bds = month_birthdays(opts.year, people, month)
     celebrants = [p for _, p in bds]
     n = photo_count(opts, celebrants)
+    featured = []
 
     album = find_album_for_month(albums, opts.prefix, month)
     if album:
@@ -108,6 +148,18 @@ def plan_month(api, month, people, opts, albums, rng, pinned=()):
     elif celebrants:
         ids = pick_month_photos(api, celebrants, n, rng, opts.favourites_first, pinned)
         source = "people"
+    elif (featured := featured_people(opts, people, albums).get(month, [])):
+        ids = pick_featured_photos(api, [people[pid] for pid in featured], opts.photos, rng,
+                                   opts.favourites_first, pinned)
+        source = "featured"
+    elif (album := _filler_album(opts, albums)):
+        months = filler_months(opts, people, albums)
+        slot = months.index(month) if month in months else 0
+        ids = pick_shared_album_photos(api.album_assets(album["id"]), opts.photos, rng, slot,
+                                       len(months), random.Random(f"{opts.year}:filler-album"), pinned)
+        if len(ids) < opts.photos:  # a small album: top up with favourites
+            ids = pick_filler_photos(api, opts.photos, rng, pinned=ids)
+        source = "album"
     else:
         ids = pick_filler_photos(api, opts.photos, rng, pinned)
         source = "filler"
@@ -117,6 +169,7 @@ def plan_month(api, month, people, opts, albums, rng, pinned=()):
         "album": album.get("albumName") if album else None,
         "album_id": album["id"] if album else None,
         "celebrants": [p["id"] for p in celebrants],
+        "featured": featured,
         "photo_ids": ids,
     }
 
@@ -126,6 +179,8 @@ def describe_source(plan):
         return f'album "{plan["album"]}"'
     if plan["source"] == "people":
         return "birthday people"
+    if plan["source"] == "featured":
+        return "people on the calendar (no birthdays)"
     return "favourites (no birthdays)"
 
 

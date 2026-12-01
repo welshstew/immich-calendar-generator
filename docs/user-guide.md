@@ -27,14 +27,14 @@ The **People** page lists everyone you've named in Immich, with their face and d
 
 ## 3. Set the options and generate
 
-On the **Calendar** page choose a title, the print format, photos per month, the first day of the week, ages, the cover, favourites first, and the album prefix. Then click **Generate calendar**.
+On the **Calendar** page choose a title, the print format, photos per month, the first day of the week, ages, the cover, favourites first, what months without birthdays show, and the album prefix. Then click **Generate calendar**.
 
 ![Calendar page with options and the 13-page preview](images/calendar.jpg)
 
 The app picks photos for every month:
 
 - **Birthday months** get a collage of that month's birthday people: photos of them together first, then each person in turn, favourites first.
-- **Months without birthdays** use your favourite photos.
+- **Months without birthdays** feature the people on the calendar, shared out so everyone turns up and each month shows someone different (favourites first, topped up with favourite photos if someone has too few). Under **Months without birthdays** you can choose **Favourite photos** instead, or **Photos from an album**: pick any Immich album and its photos are split between those months so none repeat.
 - **Hand-picked months**: an Immich album called `Calendar 2027 - March` (any month) supplies that month's photos instead.
 
 A progress bar shows what it's doing. When it finishes, the whole calendar appears as page previews.
