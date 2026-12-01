@@ -104,10 +104,11 @@ class SettingsStore:
         meta = CATALOGUE[name]
         saved = (self._saved().get("ai") or {}).get(name, {})
         env_key = self.env.get(meta["key_env"]) if meta["key_env"] else None
-        return {"enabled": bool(saved.get("enabled", False) or env_key),
+        env_url = (self.env.get(meta["url_env"]) or "").strip() if meta.get("url_env") else ""
+        return {"enabled": bool(saved.get("enabled", False) or env_key or env_url),
                 "api_key": env_key or saved.get("api_key", ""),
-                "model": saved.get("model", ""), "base_url": saved.get("base_url", ""),
-                "key_from_env": bool(env_key)}
+                "model": saved.get("model", ""), "base_url": env_url or saved.get("base_url", ""),
+                "key_from_env": bool(env_key), "url_from_env": bool(env_url)}
 
     def ai_public(self):
         from ..ai.providers import CATALOGUE
@@ -118,7 +119,8 @@ class SettingsStore:
                 (meta["where"] != "local" or bool(c["base_url"]))
             out[name] = {"enabled": c["enabled"], "has_key": bool(c["api_key"]),
                          "api_key_masked": mask_key(c["api_key"]), "key_from_env": c["key_from_env"],
-                         "model": c["model"], "base_url": c["base_url"], "ready": ready}
+                         "model": c["model"], "base_url": c["base_url"],
+                         "url_from_env": c["url_from_env"], "ready": ready}
         return out
 
     def save_ai(self, name, enabled=None, api_key=None, model=None, base_url=None):

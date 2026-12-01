@@ -15,6 +15,7 @@ from ..client import ImmichError
 from ..dates import MONTHS
 from ..ai.providers import CATALOGUE
 from ..render import ACCENTS
+from ..builder import FILLERS
 from ..render_double import FORMATS
 from .jobs import friendly_error
 from .service import NotConfigured, check_month, check_year
@@ -93,7 +94,7 @@ def register_pages(app, svc):
                               "month": m["month"], "info": m})
         fw, fh = frame(summary["options"].get("format", "a4"))
         return page(request, "calendar.html", "calendar", year=year, s=summary, pages=pages,
-                    frame_w=fw, frame_h=fh, formats=FORMAT_CHOICES)
+                    frame_w=fw, frame_h=fh, formats=FORMAT_CHOICES, fillers=FILLERS)
 
     @app.get("/calendar/{year}/month/{month}", response_class=HTMLResponse,
              include_in_schema=False)

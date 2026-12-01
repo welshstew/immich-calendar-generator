@@ -104,11 +104,16 @@ class World:
         # Album override for August.
         album_assets = [_asset(f"august-album-{i}", [], False, (250, 150, 20)) for i in range(5)]
         self.assets += album_assets
+        # An ordinary album a calendar can pick for months without birthdays (reusing
+        # landscapes, so the family photo set needs no new files).
+        places = [a for a in self.assets if a["_label"].startswith("landscape-")][10:]
         self.albums = [
             {"id": uid("album:aug"), "albumName": "Calendar 2027 - August",
              "assetCount": len(album_assets), "_assets": album_assets},
             {"id": uid("album:holiday"), "albumName": "Holiday 2025", "assetCount": 0,
              "_assets": []},
+            {"id": uid("album:places"), "albumName": "Favourite places", "assetCount": len(places),
+             "_assets": places},
         ]
         self.by_id = {a["id"]: a for a in self.assets}
         self.person_by_id = {p["id"]: p for p in self.people}

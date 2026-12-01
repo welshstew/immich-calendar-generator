@@ -65,8 +65,10 @@ def test_cycle_album_and_filler_months(generated, mock):  # noqa: F811
     r = c.post(f"/api/calendars/{YEAR}/months/8/cycle", json={"index": 0})
     assert r.status_code == 400 and "no other photos" in r.json()["error"]
     assert set(ids_of(month(c, 8))) == album
+    # April has no birthdays: its slots cycle through the people it features.
     view = c.post(f"/api/calendars/{YEAR}/months/4/cycle", json={"index": 0}).json()
-    assert mock.world.by_id[ids_of(view)[0]]["isFavorite"]
+    featured = {p["id"] for p in view["featured"]}
+    assert featured & {p["id"] for p in mock.world.by_id[ids_of(view)[0]]["people"]}
 
 
 def test_cycle_bad_index(generated):  # noqa: F811

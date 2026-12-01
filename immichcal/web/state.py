@@ -118,7 +118,9 @@ class GroupStore:
 def default_state(year):
     return {
         "year": int(year),
-        "options": Options(year=int(year)).to_dict(),
+        # New calendars fill birthday-less months with the calendar's own people; older
+        # calendars (saved without this option) keep favourites.
+        "options": Options(year=int(year), filler="people").to_dict(),
         "excluded": [],        # person ids left off the calendar (new people are included)
         "people": {},          # snapshot used to render without Immich: id -> {name, born, updated}
         "months": {},          # "1".."12" -> {photo_ids, pinned, shuffle, source, album, ...}

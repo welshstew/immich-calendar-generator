@@ -6,7 +6,7 @@ A printable family birthday calendar made from your [Immich](https://immich.app)
 
 - Everyone in **Immich → People** who has a **date of birth** gets their face on their birthday.
 - Each month's picture is a **collage of that month's birthday people**: group shots of them together first, then each person in turn, favourites first.
-- Months with no birthdays use your **favourite photos**.
+- Months with no birthdays feature **the other people on the calendar**, shared out so each month shows someone different. You can switch them to your **favourite photos** or **an album you choose** instead.
 - Hand-pick a month by making an Immich album called **`Calendar 2027 - March`** (any month).
 - 29 February birthdays appear on 28 February in non-leap years.
 
@@ -142,7 +142,7 @@ docker run -d --name immich-family-calendar -p 8080:8080 \
 2. **People.** Everyone named in Immich, with their face and date of birth. Untick anyone you want to leave off. New people you add to Immich later are ticked automatically.
    - **Groups:** create groups such as *Close family*, *Wider family*, *Friend group 1*. One person can be in several. Filter by a group, or tick/untick a whole group at once.
    - **No date of birth:** listed at the top, with a link to fix each one in Immich. Click **×** to hide anyone who will never have one (or **Hide all**); they move to a collapsed list at the bottom, with **Show again**.
-3. **Calendar.** Choose the options (title, year, photos per month, Monday- or Sunday-first weeks, ages, cover, favourites first, album prefix, print format) and click **Generate calendar**. A progress bar shows what it's doing ("Downloading March photos… 4/6").
+3. **Calendar.** Choose the options (title, year, photos per month, Monday- or Sunday-first weeks, ages, cover, favourites first, months without birthdays, album prefix, print format) and click **Generate calendar**. A progress bar shows what it's doing ("Downloading March photos… 4/6").
 4. **Review & finalise.** Click **Review & finalise** (or any month in the preview) to page through the calendar exactly as it will print:
    - **Click any photo on the page** (or **↻ Next** under it) to cycle to the next photo of the same birthday person, or the next album photo or favourite. Keep clicking to go round them all.
    - **✥ Adjust** opens a move-and-zoom editor for that photo, shaped like its slot on the page: drag to move the photo in its frame, scroll or use the slider to zoom in (up to 3×) on someone's face, **Reset** to undo. The framing is used in the preview and every export, and stays with the photo if it moves slot.

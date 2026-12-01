@@ -95,8 +95,10 @@ CATALOGUE = {
         "models": [],
         "default_url": "http://localhost:7860",
         "key_env": None,
+        "url_env": "LOCAL_AI_URL",
         "key_help": "Usually none. Point the base URL at your server, e.g. stable-diffusion.cpp "
-                    "(sd-server) on tower with an AMD/NVIDIA card, LocalAI or Unsloth.",
+                    "(sd-server) on tower with an AMD/NVIDIA card, LocalAI or Unsloth. "
+                    "deploy/local-gpu sets one up on an NVIDIA laptop or PC.",
         "price": 0.0,
         "notes": "Free per image and photos never leave home. Speed and quality depend on your GPU and "
                  "model: an 8 GB card may take minutes per photo. No content rules except your own.",

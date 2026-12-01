@@ -30,6 +30,8 @@ Prices are rough list prices for one edit at about 2K resolution (Nov 2026). A c
 
 **Local server:** anything offering the OpenAI `/v1/images/edits` API works, for example [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp)'s `sd-server` (it can drive AMD cards such as an RX 5700 XT through Vulkan), LocalAI or Unsloth. Expect minutes per photo on an 8 GB card; the app sends 1024 px photos to local servers to keep memory use down.
 
+**On a laptop or PC with an NVIDIA card:** [`deploy/local-gpu`](../deploy/local-gpu/README.md) sets up the whole thing: it builds `sd-server` for your card, downloads the open Qwen-Image-Edit model and starts the calendar with the Local server provider already pointed at it. Setting `LOCAL_AI_URL` on the calendar container does the same for any other server.
+
 ## What they allow
 
 | | Cloud services | Local server |
