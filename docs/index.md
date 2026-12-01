@@ -16,6 +16,7 @@ A printable family birthday calendar made from your [Immich](https://immich.app)
 | --- | --- |
 | [Install and set up](install.md) | Immich API key, Unraid template or Docker Compose, settings, printing, troubleshooting |
 | [User guide](user-guide.md) | Step by step with screenshots: people and groups, generating, reviewing, exporting |
+| [Coming from Google Photos](google-photos.md) | No Immich yet? Move your photos from Google Photos (or folders) into Immich, then make the calendar |
 | [AI enhancements](ai-guide.md) | Optional: change chosen photos with AI (Gemini, OpenAI, FLUX or your own server), and what each allows |
 
 ## Get it

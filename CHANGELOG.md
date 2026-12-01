@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Docs:** new guide, [Coming from Google Photos](docs/google-photos.md): export with Google Takeout, import into Immich with immich-go, name people and add birthdays, then make the calendar. Also covers photos in folders or on a phone.
+
 ## 1.2.1
 
 - People page: **Hide all** hides everyone without a date of birth in one click, and **Show all again** brings them back.

@@ -23,6 +23,8 @@ In the web app you choose who goes on the calendar (sort people into groups and 
 
 The app is **read-only**: it never changes anything in Immich.
 
+**Photos in Google Photos, or no photo server yet?** See [Coming from Google Photos](docs/google-photos.md): copy them into Immich once and the calendar works from there.
+
 **New here? Read the [step-by-step user guide](docs/user-guide.md)** (with screenshots), also on the docs site: **https://welshstew.github.io/immich-calendar-generator/**
 
 ![Reviewing a month: the page as it will print, with photos of the birthday people](docs/images/review.jpg)
