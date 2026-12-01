@@ -12,7 +12,7 @@ from collections import defaultdict
 
 from ..builder import (PRINT_PX, calendar_months, data_uri, downscale, fetch_faces,
                        fetch_photos, fetch_preview,
-                       featured_people, load_people, month_birthdays, photo_count, plan_month,
+                       featured_people, filler_months, load_people, month_birthdays, photo_count, plan_month,
                        render_calendar, FILLERS)
 from ..cache import ImageCache
 from ..client import AuthError, Immich, UnreachableError
@@ -252,15 +252,19 @@ class Service(AIMixin):
             job.update("Loading albums…", 0, 0)
             albums = api.albums()
             featured = featured_people(opts, people, albums)
-            for m in range(1, 13):
+            fillers = filler_months(opts, people, albums)
+            # Birthday and album months first, so months without birthdays can avoid their photos.
+            for m in [m for m in range(1, 13) if m not in fillers] + fillers:
                 name = MONTHS[m - 1]
                 ms = st["months"].get(str(m)) or {"shuffle": 0, "pinned": []}
                 key = self._month_key(opts, people, albums, m, featured)
                 if fresh:
                     ms["shuffle"] = ms.get("shuffle", 0) + 1
-                if fresh or ms.get("key") != key or not ms.get("photo_ids"):
+                others = self._used_elsewhere(st, m) if m in fillers else set()
+                repeats = others & (set(ms.get("photo_ids") or []) - set(ms.get("pinned", [])))
+                if fresh or ms.get("key") != key or not ms.get("photo_ids") or repeats:
                     job.update(f"Choosing {name} photos…", 0, 0)
-                    self._replan(api, ms, m, people, opts, albums, year)
+                    self._replan(api, ms, m, people, opts, albums, year, exclude=others)
                     ms["key"] = key
                     ms["approved"] = False
                 ids = ms["photo_ids"]
@@ -279,9 +283,16 @@ class Service(AIMixin):
             return {"year": year, "people": len(people), "missing_dob": len(missing),
                     "photos": sum(len(st["months"][str(m)]["photo_ids"]) for m in range(1, 13))}
 
-    def _replan(self, api, ms, m, people, opts, albums, year):
+    @staticmethod
+    def _used_elsewhere(st, month):
+        """Photo ids the other months use."""
+        return {a for k, ms in st["months"].items() if k != str(month)
+                for a in ms.get("photo_ids") or []}
+
+    def _replan(self, api, ms, m, people, opts, albums, year, exclude=()):
         pinned = ms.get("pinned", [])
-        plan = plan_month(api, m, people, opts, albums, self._rng(year, m, ms), pinned=pinned)
+        plan = plan_month(api, m, people, opts, albums, self._rng(year, m, ms), pinned=pinned,
+                          exclude=exclude)
         old = ms.get("photo_ids") or []
         ids = keep_pin_positions(old, pinned, plan["photo_ids"]) if old else plan["photo_ids"]
         ms.update({k: plan[k] for k in ("source", "album", "album_id", "celebrants", "featured")})
@@ -308,7 +319,8 @@ class Service(AIMixin):
             people = self.calendars.people_from_snapshot(st)
             ms = st["months"][str(month)]
             ms["shuffle"] = ms.get("shuffle", 0) + 1
-            self._replan(api, ms, month, people, opts, api.albums(), year)
+            self._replan(api, ms, month, people, opts, api.albums(), year,
+                         exclude=self._used_elsewhere(st, month))
             got = fetch_photos(api, ms["photo_ids"], self.cache)
             ok = {a for a, _ in got}
             ms["photo_ids"] = [a for a in ms["photo_ids"] if a in ok]

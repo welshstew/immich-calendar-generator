@@ -133,8 +133,12 @@ def _filler_album(opts, albums):
     return next((a for a in albums if a.get("id") == opts.filler_album), None)
 
 
-def plan_month(api, month, people, opts, albums, rng, pinned=()):
-    """Choose a month's photos. Returns a dict describing the month."""
+def plan_month(api, month, people, opts, albums, rng, pinned=(), exclude=()):
+    """Choose a month's photos. Returns a dict describing the month.
+
+    exclude: photos other months already use. Months without birthdays never repeat them
+    (a featured person's photos often include group shots from a birthday month); birthday
+    and album months ignore it, as they come first."""
     bds = month_birthdays(opts.year, people, month)
     celebrants = [p for _, p in bds]
     n = photo_count(opts, celebrants)
@@ -150,18 +154,19 @@ def plan_month(api, month, people, opts, albums, rng, pinned=()):
         source = "people"
     elif (featured := featured_people(opts, people, albums).get(month, [])):
         ids = pick_featured_photos(api, [people[pid] for pid in featured], opts.photos, rng,
-                                   opts.favourites_first, pinned)
+                                   opts.favourites_first, pinned, exclude)
         source = "featured"
     elif (album := _filler_album(opts, albums)):
         months = filler_months(opts, people, albums)
         slot = months.index(month) if month in months else 0
         ids = pick_shared_album_photos(api.album_assets(album["id"]), opts.photos, rng, slot,
-                                       len(months), random.Random(f"{opts.year}:filler-album"), pinned)
+                                       len(months), random.Random(f"{opts.year}:filler-album"), pinned,
+                                       exclude)
         if len(ids) < opts.photos:  # a small album: top up with favourites
-            ids = pick_filler_photos(api, opts.photos, rng, pinned=ids)
+            ids = pick_filler_photos(api, opts.photos, rng, pinned=ids, exclude=exclude)
         source = "album"
     else:
-        ids = pick_filler_photos(api, opts.photos, rng, pinned)
+        ids = pick_filler_photos(api, opts.photos, rng, pinned, exclude)
         source = "filler"
     return {
         "month": month,

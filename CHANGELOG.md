@@ -5,6 +5,7 @@
 - **Months without birthdays** now feature the other people on the calendar, shared out across those months so everyone turns up and no two months show the same person (new calendars; existing ones keep favourites until you change the option). Choose **Favourite photos** or **Photos from an album** under *Months without birthdays*; an album is split between the months so no photo repeats.
 - **Local AI on your own NVIDIA GPU:** `deploy/local-gpu` builds stable-diffusion.cpp's `sd-server` for your card (including RTX 50-series), downloads Qwen-Image-Edit-2511 and runs it next to the calendar with Podman or Docker. The new `LOCAL_AI_URL` variable switches on the Local server provider and sets its address.
 - **AI enhancements:** xAI **Grok Imagine** is a new provider (Settings → AI image providers, or `XAI_API_KEY`). Uses `grok-imagine-image-2.0` by default.
+- **Fixed:** months without birthdays could repeat photos from other months (a featured person's photos include group shots from birthday months). They now never reuse another month's photo, after generating or reshuffling; existing calendars fix themselves on the next **Update**, which only re-chooses the affected months.
 - **Docs:** new guide, [Coming from Google Photos](docs/google-photos.md): export with Google Takeout, import into Immich with immich-go, name people and add birthdays, then make the calendar. Also covers photos in folders or on a phone.
 
 ## 1.2.1
