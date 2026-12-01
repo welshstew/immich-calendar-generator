@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Months without birthdays** now feature the other people on the calendar, shared out across those months so everyone turns up and no two months show the same person (new calendars; existing ones keep favourites until you change the option). Choose **Favourite photos** or **Photos from an album** under *Months without birthdays*; an album is split between the months so no photo repeats.
 - **AI enhancements:** xAI **Grok Imagine** is a new provider (Settings → AI image providers, or `XAI_API_KEY`). Uses `grok-imagine-image-2.0` by default.
 
 ## 1.2.1
