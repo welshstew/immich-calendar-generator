@@ -10,7 +10,7 @@ A printable family birthday calendar made from your [Immich](https://immich.app)
 - Hand-pick a month by making an Immich album called **`Calendar 2027 - March`** (any month).
 - 29 February birthdays appear on 28 February in non-leap years.
 
-Optionally, **AI enhancements** can change photos you pick (add themed characters, restyle a scene) using Google Gemini, OpenAI, FLUX or an image model on your own server; see the [AI guide](docs/ai-guide.md).
+Optionally, **AI enhancements** can change photos you pick (add themed characters, restyle a scene) using Google Gemini, OpenAI, FLUX, xAI Grok or an image model on your own server; see the [AI guide](docs/ai-guide.md).
 
 In the web app you choose who goes on the calendar (sort people into groups and tick whole groups), preview every month, **reshuffle**, **swap** or **pin** photos, and **export**:
 

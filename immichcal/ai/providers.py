@@ -7,6 +7,7 @@ Providers:
     gemini   Google Gemini "Nano Banana" (Interactions API)
     openai   OpenAI GPT Image (/v1/images/edits)
     flux     Black Forest Labs FLUX Kontext (submit + poll)
+    grok     xAI Grok Imagine (/v1/images/edits, JSON body)
     local    Any OpenAI-compatible image server you run yourself, e.g.
              stable-diffusion.cpp's sd-server, LocalAI or Unsloth
 
@@ -74,6 +75,19 @@ CATALOGUE = {
         "notes": "Built for editing an existing photo while keeping the rest of it. Has a safety "
                  "tolerance setting; output is downloaded from a short-lived link.",
     },
+    "grok": {
+        "label": "xAI (Grok Imagine)",
+        "where": "cloud",
+        "default_model": "grok-imagine-image-2.0",
+        "models": ["grok-imagine-image-2.0", "grok-imagine-image"],
+        "default_url": "https://api.x.ai",
+        "key_env": "XAI_API_KEY",
+        "key_help": "console.x.ai > API Keys (prepaid credits or billing must be set up).",
+        "price": 0.04,
+        "notes": "Playful themes and characters, quick. Bills the photo you send as well as the "
+                 "result, and charges for requests it blocks. Output links expire, so the app asks "
+                 "for the image itself.",
+    },
     "local": {
         "label": "Local server (OpenAI-compatible)",
         "where": "local",
@@ -91,7 +105,8 @@ CATALOGUE = {
 
 
 def make(name, cfg, timeout=300):
-    cls = {"gemini": Gemini, "openai": OpenAIImages, "flux": FluxKontext, "local": LocalOpenAI}.get(name)
+    cls = {"gemini": Gemini, "openai": OpenAIImages, "flux": FluxKontext, "grok": Grok,
+           "local": LocalOpenAI}.get(name)
     if not cls:
         raise AIError(f"Unknown AI provider: {name}")
     return cls(cfg or {}, timeout=timeout)
@@ -301,3 +316,42 @@ class FluxKontext(Provider):
     def test(self):
         _http("GET", f"{self.base}/v1/credits", self._headers(), timeout=20)
         return "Connected. The API key works."
+
+
+# --------------------------------------------------------------------------- xAI Grok Imagine
+class Grok(Provider):
+    """xAI's image edit API. Same path as OpenAI's but a JSON body (multipart is refused), with
+    the photo sent as a base64 data URL."""
+    name = "grok"
+
+    def _headers(self):
+        if not self.key:
+            raise AIError("No xAI API key set.")
+        return {"Authorization": f"Bearer {self.key}", "Content-Type": "application/json"}
+
+    @staticmethod
+    def _image(jpeg):
+        return {"url": "data:image/jpeg;base64," + base64.b64encode(jpeg).decode(), "type": "image_url"}
+
+    def edit(self, image, prompt, refs=()):
+        jpeg, (w, h) = fit_jpeg(image, self.max_px)
+        body = {"model": self.model, "prompt": prompt, "n": 1, "response_format": "b64_json",
+                "resolution": "2k" if max(w, h) > 1024 else "1k"}
+        if refs:  # multi-image edit: the photo is <IMAGE_0>, references follow
+            body["images"] = [self._image(jpeg)] + [self._image(r) for r in refs]
+        else:
+            body["image"] = self._image(jpeg)
+        _, raw, _ = _http("POST", f"{self.base}/v1/images/edits", self._headers(),
+                          json.dumps(body).encode(), self.timeout)
+        data = (json.loads(raw).get("data") or [{}])[0]
+        if data.get("respect_moderation") is False:
+            raise AIError("The AI service declined this request (content moderation).", refused=True)
+        if data.get("b64_json"):
+            return base64.b64decode(data["b64_json"])
+        if data.get("url"):
+            return _http("GET", data["url"], timeout=self.timeout)[1]
+        raise AIError("The AI service returned no image (it may have declined the request).", refused=True)
+
+    def test(self):
+        _http("GET", f"{self.base}/v1/image-generation-models/{self.model}", self._headers(), timeout=20)
+        return f"Connected. Model {self.model} is available."
