@@ -1,0 +1,53 @@
+# The calendar plus a local AI image editor on this machine's NVIDIA GPU.
+#
+#   ./deploy/local-gpu/setup.sh        # once: builds sd-server for your GPU, downloads the model
+#   podman compose -f deploy/local-gpu/compose.yml up -d
+#
+# Open http://localhost:8080. The "Local server" AI provider is already switched on
+# and points at sd-server (LOCAL_AI_URL), so AI sets can use it straight away.
+# See deploy/local-gpu/README.md.
+services:
+  sd-server:
+    image: localhost/sd-server-cuda:${SDCPP_REF:-5544c543ec66}
+    container_name: calendar-sd-server
+    entrypoint: ["/sd-server"]
+    command:
+      - --listen-ip=0.0.0.0
+      - --listen-port=1234
+      - --diffusion-model=/models/diffusion_models/qwen-image-edit-2511-${QWEN_QUANT:-Q4_K_M}.gguf
+      - --vae=/models/vae/qwen_image_vae.safetensors
+      - --llm=/models/text_encoders/Qwen2.5-VL-7B-Instruct.Q8_0.gguf
+      - --llm_vision=/models/text_encoders/Qwen2.5-VL-7B-Instruct.mmproj-Q8_0.gguf
+      - --model-args=qwen_image_zero_cond_t=true   # needed by the 2511 checkpoint
+      - --cfg-scale=2.5
+      - --sampling-method=euler
+      - --flow-shift=3
+      - --offload-to-cpu                            # keeps VRAM use inside a 16-24 GB laptop card
+    devices:
+      - nvidia.com/gpu=all                          # CDI: needs nvidia-container-toolkit
+    security_opt:
+      - label=disable                               # SELinux: let the GPU devices through
+    volumes:
+      - ${MODELS_DIR:-./models}:/models:ro,z
+    ports:
+      - "127.0.0.1:1234:1234"                       # sd-server's own web UI, this machine only
+    restart: unless-stopped
+
+  immich-family-calendar:
+    image: ghcr.io/welshstew/immich-family-calendar:latest
+    build: ../..
+    container_name: immich-family-calendar-gpu
+    depends_on: [sd-server]
+    ports:
+      - "8080:8080"
+    environment:
+      PUID: "${PUID:-1000}"
+      PGID: "${PGID:-1000}"
+      TZ: "${TZ:-Europe/London}"
+      LOCAL_AI_URL: "http://sd-server:1234"
+      # IMMICH_URL: "http://192.168.1.20:2283"
+      # IMMICH_API_KEY: "your-read-only-key"
+    volumes:
+      - ../../config:/config:z
+      - ../../output:/output:z
+    restart: unless-stopped

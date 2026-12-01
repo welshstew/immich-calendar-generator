@@ -83,6 +83,16 @@ def test_ai_settings_masked_and_env_override(paths, mock):  # noqa: F811
     assert svc.settings.ai_config("gemini")["api_key"] == "AIzaSECRETkey9876"
 
 
+def test_local_server_url_from_env(paths, mock, fake):  # noqa: F811
+    c, svc = make_client(paths, mock, environ={"LOCAL_AI_URL": fake.url})
+    local = c.get("/api/ai/providers").json()["providers"]["local"]
+    assert local["enabled"] and local["ready"] and local["url_from_env"] and local["base_url"] == fake.url
+    c.put("/api/ai/providers/local", json={"base_url": "http://elsewhere:1"})   # env still wins
+    assert svc.settings.ai_config("local")["base_url"] == fake.url
+    assert c.post("/api/ai/providers/local/test").json()["ok"]
+    assert "Set by the LOCAL_AI_URL" in c.get("/settings").text
+
+
 def test_provider_test_endpoint(generated, fake):  # noqa: F811
     c, _, _ = generated
     c.put("/api/ai/providers/flux", json={"enabled": True, "api_key": KEYS["flux"], "base_url": fake.url})
