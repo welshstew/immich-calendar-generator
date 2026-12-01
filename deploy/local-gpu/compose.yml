@@ -11,17 +11,30 @@ services:
     image: localhost/sd-server-cuda:${SDCPP_REF:-5544c543ec66}
     container_name: calendar-sd-server
     entrypoint: ["/sd-server"]
+    # sd-server takes "--flag value" as separate arguments; "--flag=value" is rejected.
     command:
-      - --listen-ip=0.0.0.0
-      - --listen-port=1234
-      - --diffusion-model=/models/diffusion_models/qwen-image-edit-2511-${QWEN_QUANT:-Q4_K_M}.gguf
-      - --vae=/models/vae/qwen_image_vae.safetensors
-      - --llm=/models/text_encoders/Qwen2.5-VL-7B-Instruct.Q8_0.gguf
-      - --llm_vision=/models/text_encoders/Qwen2.5-VL-7B-Instruct.mmproj-Q8_0.gguf
-      - --model-args=qwen_image_zero_cond_t=true   # needed by the 2511 checkpoint
-      - --cfg-scale=2.5
-      - --sampling-method=euler
-      - --flow-shift=3
+      - --listen-ip
+      - 0.0.0.0
+      - --listen-port
+      - "1234"
+      - --cors-origins                              # without this, requests to http://sd-server:1234
+      - http://sd-server:1234                       # are refused: "Request origin is not allowed"
+      - --diffusion-model
+      - /models/diffusion_models/qwen-image-edit-2511-${QWEN_QUANT:-Q4_K_M}.gguf
+      - --vae
+      - /models/vae/qwen_image_vae.safetensors
+      - --llm
+      - /models/text_encoders/Qwen2.5-VL-7B-Instruct.Q8_0.gguf
+      - --llm_vision
+      - /models/text_encoders/Qwen2.5-VL-7B-Instruct.mmproj-Q8_0.gguf
+      - --model-args                                # needed by the 2511 checkpoint
+      - qwen_image_zero_cond_t=true
+      - --cfg-scale
+      - "2.5"
+      - --sampling-method
+      - euler
+      - --flow-shift
+      - "3"
       - --offload-to-cpu                            # keeps VRAM use inside a 16-24 GB laptop card
     devices:
       - nvidia.com/gpu=all                          # CDI: needs nvidia-container-toolkit
