@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **AI enhancements:** xAI **Grok Imagine** is a new provider (Settings → AI image providers, or `XAI_API_KEY`). Uses `grok-imagine-image-2.0` by default.
 - **Docs:** new guide, [Coming from Google Photos](docs/google-photos.md): export with Google Takeout, import into Immich with immich-go, name people and add birthdays, then make the calendar. Also covers photos in folders or on a phone.
 
 ## 1.2.1
