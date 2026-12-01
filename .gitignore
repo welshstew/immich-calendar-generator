@@ -12,3 +12,4 @@ family-calendar-*.pdf
 .env.*
 demo/immich/.secrets.json
 _site_src/
+deploy/local-gpu/models/

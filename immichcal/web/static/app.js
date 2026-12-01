@@ -124,7 +124,7 @@
       const values = () => {
         const v = { enabled: form.enabled.checked, model: form.model.value.trim() };
         if (form.api_key && !form.api_key.disabled && form.api_key.value.trim()) v.api_key = form.api_key.value.trim();
-        if (form.base_url) v.base_url = form.base_url.value.trim();
+        if (form.base_url && !form.base_url.disabled) v.base_url = form.base_url.value.trim();
         return v;
       };
       const save = async () => {

@@ -41,8 +41,9 @@
       · {{ 'free per image' if meta.price == 0 else 'about $%.2f an image' % meta.price }}</p>
     <label class="check"><input type="checkbox" name="enabled" {% if p.enabled %}checked{% endif %}> Use this provider</label>
     {% if meta.where == 'local' %}
-    <label>Base URL <input name="base_url" type="url" value="{{ p.base_url }}" placeholder="http://tower:7860">
-      <small>{{ meta.key_help }}</small></label>
+    <label>Base URL <input name="base_url" type="url" value="{{ p.base_url }}" placeholder="http://tower:7860"
+                           {% if p.url_from_env %}disabled{% endif %}>
+      <small>{% if p.url_from_env %}Set by the {{ meta.url_env }} environment variable.{% else %}{{ meta.key_help }}{% endif %}</small></label>
     <label>API key <span class="muted">(if your server needs one)</span>
       <input name="api_key" type="password" autocomplete="new-password" placeholder="{{ p.api_key_masked or 'none' }}"></label>
     {% else %}
