@@ -12,7 +12,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from PIL import Image
 
-KEYS = {"gemini": "gem-key-123456", "openai": "oa-key-123456", "flux": "bfl-key-123456"}
+KEYS = {"gemini": "gem-key-123456", "openai": "oa-key-123456", "flux": "bfl-key-123456",
+        "grok": "xai-key-123456"}
 
 
 def tint(jpeg):
@@ -70,6 +71,10 @@ class FakeAI:
                     if auth and auth != f"Bearer {KEYS['openai']}":
                         return self.send(401, {"error": "bad key"})
                     return self.send(200, {"data": [{"id": "fake-image-model"}]})
+                if p.startswith("/v1/image-generation-models/"):
+                    if self.headers.get("Authorization") != f"Bearer {KEYS['grok']}":
+                        return self.send(401, {"error": "Incorrect API key provided"})
+                    return self.send(200, {"id": p.rsplit("/", 1)[-1]})
                 if p == "/v1/credits":
                     if self.headers.get("x-key") != KEYS["flux"]:
                         return self.send(403, {"detail": "bad key"})
@@ -101,6 +106,16 @@ class FakeAI:
                     return self.send(200, {"steps": [{"type": "thought", "summary": []},
                                                      {"type": "model_output",
                                                       "content": [{"type": "image", "data": out}]}]})
+                if self.path == "/v1/images/edits" and self.headers.get("Content-Type") == "application/json":
+                    # xAI Grok: JSON body, image as a data URL
+                    if self.headers.get("Authorization") != f"Bearer {KEYS['grok']}":
+                        return self.send(401, {"error": "Incorrect API key provided"})
+                    req = json.loads(body)
+                    if "REFUSE" in req["prompt"]:
+                        return self.send(400, {"error": "Generated image rejected by content moderation."})
+                    img = (req.get("image") or req["images"][0])["url"].split(",", 1)[1]
+                    out = base64.b64encode(tint(base64.b64decode(img))).decode()
+                    return self.send(200, {"data": [{"b64_json": out, "mime_type": "image/jpeg"}]})
                 if self.path == "/v1/images/edits":
                     auth = self.headers.get("Authorization", "")
                     if auth and auth != f"Bearer {KEYS['openai']}":

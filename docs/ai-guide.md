@@ -8,7 +8,7 @@ AI image services can take photos from your calendar and change them: add a frie
 
 ## Set it up
 
-1. **Settings → AI image providers:** switch on a provider, paste its API key (or a local server's address) and click **Test**. API keys are stored on your server and only ever shown masked. You can also set `GEMINI_API_KEY`, `OPENAI_API_KEY` or `BFL_API_KEY` as container environment variables.
+1. **Settings → AI image providers:** switch on a provider, paste its API key (or a local server's address) and click **Test**. API keys are stored on your server and only ever shown masked. You can also set `GEMINI_API_KEY`, `OPENAI_API_KEY`, `BFL_API_KEY` or `XAI_API_KEY` as container environment variables.
 2. **Calendar → options:** tick **Use AI enhancements**, then open **✨ AI**.
 3. **Pick photos** and **create a set**: a name, a provider, how many versions of each photo (1–3), and a prompt describing the change. The built-in ideas (Space adventure, Wizard school, Superheroes, 80s rock tour, Pirates, Dinosaur expedition, Watercolour) fill in a prompt for you.
 4. **Generate.** For cloud services you're asked first, with how many photos go where and roughly what it costs.
@@ -21,7 +21,10 @@ AI image services can take photos from your calendar and change them: add a frie
 | Google Gemini (Nano Banana) | Cloud | $0.05 | Keeping people recognisable; natural edits |
 | OpenAI (GPT Image) | Cloud | $0.06 | Following detailed instructions |
 | Black Forest Labs (FLUX Kontext) | Cloud | $0.04 | Changing one part of a photo and leaving the rest |
+| xAI (Grok Imagine) | Cloud | $0.04 | Playful themes and characters; quick |
 | Local server (OpenAI-compatible) | Your server | Free | Privacy: nothing leaves home |
+
+**xAI (Grok Imagine):** create a key at [console.x.ai](https://console.x.ai) and add credits. It uses `grok-imagine-image-2.0` by default (`grok-imagine-image` is cheaper). xAI bills the photo you send as well as the result, and still charges for requests its moderation blocks, so try a prompt on one photo before a whole set.
 
 Prices are rough list prices for one edit at about 2K resolution (Nov 2026). A calendar with 13 photos × 2 versions is about 26 images.
 

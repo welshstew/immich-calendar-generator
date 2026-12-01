@@ -29,7 +29,7 @@
   {% for name, m in catalogue.items() %}
   <tr><td><b>{{ m.label }}</b></td><td>{{ 'Your server' if m.where == 'local' else 'Cloud' }}</td>
       <td>{{ 'Free' if m.price == 0 else 'about $%.2f' % m.price }}</td>
-      <td>{% if name == 'gemini' %}Keeping people recognisable; natural edits{% elif name == 'openai' %}Following detailed instructions{% elif name == 'flux' %}Editing one part of a photo and leaving the rest{% else %}Privacy: nothing leaves home{% endif %}</td>
+      <td>{% if name == 'gemini' %}Keeping people recognisable; natural edits{% elif name == 'openai' %}Following detailed instructions{% elif name == 'flux' %}Editing one part of a photo and leaving the rest{% elif name == 'grok' %}Playful themes and characters; quick{% else %}Privacy: nothing leaves home{% endif %}</td>
       <td class="small">{{ m.notes }}</td></tr>
   {% endfor %}
   </tbody>

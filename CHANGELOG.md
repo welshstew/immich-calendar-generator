@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **AI enhancements:** xAI **Grok Imagine** is a new provider (Settings → AI image providers, or `XAI_API_KEY`). Uses `grok-imagine-image-2.0` by default.
+
 ## 1.2.1
 
 - People page: **Hide all** hides everyone without a date of birth in one click, and **Show all again** brings them back.

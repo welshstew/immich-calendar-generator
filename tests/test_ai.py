@@ -32,7 +32,7 @@ def redness(blob):
 
 # --------------------------------------------------------------------------- providers
 @pytest.mark.parametrize("name,key", [("gemini", KEYS["gemini"]), ("openai", KEYS["openai"]),
-                                      ("flux", KEYS["flux"]), ("local", "")])
+                                      ("flux", KEYS["flux"]), ("grok", KEYS["grok"]), ("local", "")])
 def test_each_provider_edits_tests_and_reports_refusals(fake, name, key):
     p = make(name, {"api_key": key, "base_url": fake.url})
     out = p.edit(photo_bytes(), "Add a friendly robot")
@@ -43,7 +43,7 @@ def test_each_provider_edits_tests_and_reports_refusals(fake, name, key):
     assert e.value.refused
 
 
-@pytest.mark.parametrize("name", ["gemini", "openai", "flux"])
+@pytest.mark.parametrize("name", ["gemini", "openai", "flux", "grok"])
 def test_wrong_key_is_reported(fake, name):
     p = make(name, {"api_key": "wrong", "base_url": fake.url})
     with pytest.raises(AIError, match="rejected the API key"):
@@ -59,6 +59,9 @@ def test_requests_carry_model_and_auth(fake):
     make("openai", {"api_key": KEYS["openai"], "base_url": fake.url, "model": "gpt-image-2"}).edit(photo_bytes(), "hi")
     method, path, headers = fake.requests[-1]
     assert path == "/v1/images/edits" and headers["Authorization"] == f"Bearer {KEYS['openai']}"
+    make("grok", {"api_key": KEYS["grok"], "base_url": fake.url}).edit(photo_bytes(), "hi")
+    method, path, headers = fake.requests[-1]
+    assert path == "/v1/images/edits" and headers["Content-Type"] == "application/json"
     make("local", {"base_url": fake.url}).edit(photo_bytes(), "hi")
     assert "Authorization" not in fake.requests[-1][2]  # no key for a local server
 
@@ -203,7 +206,7 @@ def test_edit_and_delete_set(ai_cal, paths):  # noqa: F811
 def test_ai_pages(ai_cal):
     c, svc = ai_cal
     settings = c.get("/settings").text
-    assert settings.count('class="card provider"') == 4 and KEYS["gemini"] not in settings
+    assert settings.count('class="card provider"') == 5 and KEYS["gemini"] not in settings
     assert "Google Gemini (Nano Banana)" in settings and "Local server (OpenAI-compatible)" in settings
     guide = c.get("/help/ai").text
     assert "What they allow" in guide and "prohibited content" in guide
