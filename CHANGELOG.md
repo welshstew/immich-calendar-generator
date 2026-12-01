@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0
 
 - **Months without birthdays** now feature the other people on the calendar, shared out across those months so everyone turns up and no two months show the same person (new calendars; existing ones keep favourites until you change the option). Choose **Favourite photos** or **Photos from an album** under *Months without birthdays*; an album is split between the months so no photo repeats.
 - **Local AI on your own NVIDIA GPU:** `deploy/local-gpu` builds stable-diffusion.cpp's `sd-server` for your card (including RTX 50-series), downloads Qwen-Image-Edit-2511 and runs it next to the calendar with Podman or Docker. The new `LOCAL_AI_URL` variable switches on the Local server provider and sets its address.
