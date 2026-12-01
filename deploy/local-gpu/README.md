@@ -45,3 +45,13 @@ Open <http://localhost:8080>, enter your Immich details in **Settings**, and cli
 
 - On an RTX 5090 Laptop GPU (24 GB) with the default `Q4_K_M` model, one 1024 px edit takes about 140 seconds (20 steps), using about 14 GB of video memory. Slower cards and larger quantisations take longer; try one photo before a whole set. The app allows up to 15 minutes per photo for local servers and sends 1024 px photos to keep memory use down.
 - Open models don't refuse requests the way cloud services do, but the [AI guide](../../docs/ai-guide.md)'s advice on characters and real people still applies to what you print and share.
+
+## Test it
+
+With `sd-server` running, the GPU tests make real edits (original rock-star characters added backstage behind a couple from the test family), once directly and once through the whole app, and save a before/after picture of each for you to check the faces:
+
+```sh
+LOCAL_AI_URL=http://127.0.0.1:1234 GPU_TEST_OUT=gpu-test-output python -m pytest -v tests/test_local_gpu.py
+```
+
+They take about four minutes on an RTX 5090 Laptop GPU and are skipped when `LOCAL_AI_URL` isn't set, so CI doesn't run them.
