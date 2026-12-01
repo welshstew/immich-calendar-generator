@@ -26,9 +26,11 @@ It runs two containers:
 podman compose -f deploy/local-gpu/compose.yml up -d
 ```
 
-`setup.sh` builds `sd-server` with CUDA 12.8 for your card's architecture (`sm_120` on RTX 50-series), which takes 15-30 minutes the first time, then downloads the model. It's safe to run again: finished steps are skipped and interrupted downloads resume.
+`setup.sh` pulls the CUDA base images by their full names (Podman won't guess a registry for the short names in sd-server's Dockerfile when run without a terminal), builds `sd-server` with CUDA 12.8 for your card's architecture (`sm_120` on RTX 50-series), which takes 15-30 minutes the first time, then downloads the model. It's safe to run again: finished steps are skipped and interrupted downloads resume.
 
 Open <http://localhost:8080>, enter your Immich details in **Settings**, and click **Test** on **Local server** under *AI image providers*. `sd-server`'s own web UI is at <http://localhost:1234> if you want to try prompts directly.
+
+`sd-server` only answers requests addressed to an IP, `localhost` or an origin in `--cors-origins`, so the compose file allows `http://sd-server:1234`, the address the calendar uses. Other web origins are still refused.
 
 ## Choices
 
@@ -41,5 +43,5 @@ Open <http://localhost:8080>, enter your Immich details in **Settings**, and cli
 
 ## Speed and limits
 
-- Time per photo depends on the card and the quantisation; try one photo before a whole set. The app allows up to 15 minutes per photo for local servers and sends 1024 px photos to keep memory use down.
+- On an RTX 5090 Laptop GPU (24 GB) with the default `Q4_K_M` model, one 1024 px edit takes about 140 seconds (20 steps), using about 14 GB of video memory. Slower cards and larger quantisations take longer; try one photo before a whole set. The app allows up to 15 minutes per photo for local servers and sends 1024 px photos to keep memory use down.
 - Open models don't refuse requests the way cloud services do, but the [AI guide](../../docs/ai-guide.md)'s advice on characters and real people still applies to what you print and share.

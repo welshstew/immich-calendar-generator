@@ -53,6 +53,12 @@ if [ "${SKIP_BUILD:-}" != 1 ]; then
     git -C "$SRC" fetch --quiet origin "$SDCPP_SHA"
     git -C "$SRC" checkout --quiet "$SDCPP_SHA"
     git -C "$SRC" submodule update --init --recursive --quiet
+    # The Dockerfile uses short image names (nvidia/cuda:...). Podman won't guess a registry
+    # without a terminal, so pull the base images by their full names first; the build then
+    # finds them locally.
+    for stage in devel runtime; do
+      "$ENGINE" pull "docker.io/nvidia/cuda:${CUDA_VERSION}-${stage}-ubuntu24.04"
+    done
     say "Building sd-server with CUDA $CUDA_VERSION (15-30 minutes the first time)"
     "$ENGINE" build -f "$SRC/docker/Dockerfile.cuda" \
       --build-arg "CUDA_VERSION=$CUDA_VERSION" \
