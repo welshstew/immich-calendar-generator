@@ -13,3 +13,4 @@ family-calendar-*.pdf
 demo/immich/.secrets.json
 _site_src/
 deploy/local-gpu/models/
+gpu-test-output/
